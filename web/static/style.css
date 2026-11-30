@@ -629,3 +629,8 @@ html,body{max-width:100%;overflow-x:clip}
 
 .ios-preview-card .btn-blue{background:#2A5CE6;color:#fff;box-shadow:0 14px 30px -18px rgba(42,92,230,.8)}
 .ios-preview-card .btn-blue:hover{background:#3A6BF0;color:#fff;transform:translateY(-1px)}
+
+/* Revyl renders its own device frame and footer. Do not add a second one. */
+.ios-embed{aspect-ratio:390/740}
+.ios-embed-frame{background:transparent;border-radius:0;padding:0;box-shadow:none}
+.ios-embed-frame iframe{border-radius:0;background:transparent}

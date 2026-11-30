@@ -16,7 +16,7 @@ window.PAGOR_SIGNER_ENABLED = false;
 
 // Optional cloud iOS simulator embed URL. When set, the landing page shows the
 // live simulator inside an iPhone frame. Leave empty to show the fallback card.
-window.PAGOR_IOS_EMBED_URL = '';
+window.PAGOR_IOS_EMBED_URL = 'https://app.revyl.ai/embed/8cf7a404-7fe2-4076-9670-ae4382a17523?theme=light&accentColor=%232A5CE6&buttonLabel=Start%20the%20demo&posterTitle=Pagor%20on%20iPhone&posterSubtitle=The%20real%20dashboard%2C%20no%20install&transparent=1';
 
 // Public Appetize app page. Works on the free tier and opens in a new tab.
 // In-page embedding needs an Appetize plan with embeds enabled.

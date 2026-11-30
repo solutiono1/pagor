@@ -58,7 +58,18 @@ zip -r pagor-simulator.zip Pagor.app
 npx @appetize/cli upload pagor-simulator.zip --platform ios
 ```
 
-## Current Appetize build
+## Current Revyl embed (active)
+
+- App id: `ee3c97d5-cda4-4b2a-9d32-a4894047d5fa`
+- Build id: `8348da30-b53a-4a9e-b075-6d636d172606`
+- Embed id: `8cf7a404-7fe2-4076-9670-ae4382a17523`
+- Embed URL: `https://app.revyl.ai/embed/8cf7a404-7fe2-4076-9670-ae4382a17523`
+
+Revyl's free tier supports iframe embeds. The landing page uses this embed with
+`theme=light`, the Pagor blue accent, `transparent=1`, and a 10-minute active
+session cap. Visitors click **Start the demo** inside the device frame.
+
+## Appetize build (fallback)
 
 - App id: `xyz.usepagor.app`
 - Build id: `b_q7v34hjhnop6qn6fgiy3bgc3dq`
