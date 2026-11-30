@@ -8,5 +8,8 @@ window.EDJ_API_BASE = (location.hostname === 'localhost' || location.hostname ==
 // value takes precedence when it is available.
 window.EDJ_FEE_RATE = 1;
 
-// In-app signing is off until the signer is verified on chipnet.
+// Legacy release flag. The current signing path is local: the device wallet
+// or an imported key signs in the browser after review. This flag is not read
+// by that path. Keep it false until a browser-wallet signing path returns and
+// passes a chipnet test.
 window.PAGOR_SIGNER_ENABLED = false;

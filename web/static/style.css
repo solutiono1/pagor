@@ -571,3 +571,27 @@ html,body{max-width:100%;overflow-x:clip}
 .hero .sub{max-width:540px;margin-left:auto;margin-right:auto}
 .hero .actions{justify-content:center}
 @media(max-width:620px){.hero-grid{transform:translateY(28px)}}
+
+/* Phone mockup: a real portfolio screenshot inside a CSS frame. */
+.home .get-phone{position:relative!important;width:318px!important;height:648px!important;background:#0B0B0C!important;border:0!important;border-radius:46px!important;padding:10px!important;box-shadow:0 44px 90px -28px rgba(3,15,45,.55)!important;overflow:hidden;transform:translateY(64px);opacity:0;transition:transform .85s var(--ease),opacity .85s var(--ease)}
+.home .get-phone.in{transform:translateY(0);opacity:1}
+.home .get-phone-screen{position:absolute!important;inset:10px!important;width:calc(100% - 20px)!important;height:calc(100% - 20px)!important;object-fit:cover!important;object-position:top!important;border-radius:36px!important;z-index:1}
+.home .get-phone::after{content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);width:92px;height:26px;background:#0B0B0C;border-radius:0 0 16px 16px;z-index:2}
+@media(max-width:640px){.home .get-phone{width:260px!important;height:530px!important;border-radius:38px!important}.home .get-phone-screen{border-radius:30px!important}}
+
+.balance-figure{word-break:normal;overflow-wrap:break-word}
+@media(max-width:640px){.balance-figure{font-size:22px;line-height:1.25}}
+
+/* Mobile: the fixed footer reveal does not fit a small viewport. Let it flow. */
+@media(max-width:760px){
+ .home{padding-bottom:0}
+ .home .footer{position:relative;transform:none;opacity:1}
+ .home .foot-top,.home .foot-bottom,.home .foot-word{opacity:1;transform:none}
+}
+
+/* Keep the Get started button on one line on small screens. */
+@media(max-width:620px){
+ .btn-nav{white-space:nowrap}
+ .nav-actions{flex-shrink:0;gap:6px}
+ .nav-links{min-width:0}
+}

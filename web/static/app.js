@@ -138,12 +138,52 @@
       ticking = false;
     };
     window.addEventListener('scroll', () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          updateNav();
-          ticking = true;
-        });
-      }
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateNav);
+    }, { passive: true });
+  }
+
+  // Footer reveal on the home page. The footer is fixed, so progress is based
+  // on how close the page is to the reserved footer space.
+  const footer = document.querySelector('.home .footer');
+  const revealFooter = () => {
+    if (!footer) return;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const start = Math.max(0, max - 640);
+    const progress = max <= start ? 1 : Math.min(1, Math.max(0, (window.scrollY - start) / (max - start)));
+    document.documentElement.style.setProperty('--fp', progress.toFixed(3));
+  };
+  if (footer) {
+    window.addEventListener('scroll', revealFooter, { passive: true });
+    window.addEventListener('resize', revealFooter);
+    revealFooter();
+  }
+
+  // Back to top button in the footer.
+  const topButton = document.querySelector('[data-top]');
+  if (topButton) {
+    topButton.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     });
+  }
+
+  // Reveal the phone mockup when it enters the viewport. Without this the
+  // element keeps its opacity:0 starting state.
+  const phone = document.querySelector('.get-phone');
+  if (phone) {
+    if (reduce || !('IntersectionObserver' in window)) {
+      phone.classList.add('in');
+    } else {
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            phone.classList.add('in');
+            observer.disconnect();
+          }
+        }
+      }, { threshold: 0.2 });
+      observer.observe(phone);
+    }
   }
 })();
