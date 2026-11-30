@@ -4,7 +4,7 @@ Build decisions recorded from the product owner on 26 Nov 2026. These are user d
 
 ## Production storage answer
 
-Supabase **is** PostgreSQL. Production already uses it through the service-role key, so `data/pagor.json` is local development only. The remaining part of the 90-day upgrade was key custody: `ProofSigner` now supports an HTTP KMS/HSM endpoint via `EDJ_KMS_SIGN_URL`. When set, the app does not generate or store a local signing key. The actual KMS endpoint and credentials must be supplied by the operator.
+Supabase **is** PostgreSQL. Production already uses it through the service-role key, so `data/pagor.json` is local development only. The remaining part of the 90-day upgrade was key custody: `ProofSigner` now supports an HTTP KMS/HSM endpoint via `PAGOR_KMS_SIGN_URL`. When set, the app does not generate or store a local signing key. The actual KMS endpoint and credentials must be supplied by the operator.
 
 ## Custody decision
 

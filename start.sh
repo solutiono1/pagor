@@ -10,8 +10,8 @@ if [ -f .env ]; then
   set +a
 fi
 
-export EDJ_RECEIVE_ADDRESS="${EDJ_RECEIVE_ADDRESS:-bitcoincash:qrzp600axt2j5e92ardqg8sas9tvdn7h4sgxftwggj}"
-export EDJ_TOKEN_ADDRESS="${EDJ_TOKEN_ADDRESS:-bitcoincash:zrzp600axt2j5e92ardqg8sas9tvdn7h4s0v64qwhp}"
+export PAGOR_RECEIVE_ADDRESS="${PAGOR_RECEIVE_ADDRESS:-bitcoincash:qrzp600axt2j5e92ardqg8sas9tvdn7h4sgxftwggj}"
+export PAGOR_TOKEN_ADDRESS="${PAGOR_TOKEN_ADDRESS:-bitcoincash:zrzp600axt2j5e92ardqg8sas9tvdn7h4s0v64qwhp}"
 export ADDR="${ADDR:-:8080}"
 
-exec /tmp/opencode/edj-server
+exec /tmp/opencode/pagor-server

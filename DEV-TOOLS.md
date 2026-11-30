@@ -39,17 +39,17 @@ Environment:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `EDJ_URL` | `http://localhost:8080` | API base URL |
-| `EDJ_TOKEN` | none | Session token, required |
+| `PAGOR_URL` | `http://localhost:8080` | API base URL |
+| `PAGOR_TOKEN` | none | Session token, required |
 
 Commands:
 
 ```bash
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs me
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs portfolio
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs links create 5000 - 'Invoice 42'
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs payroll upload web/static/example-payroll.csv
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs proofs create 'Lender review' 100000 30
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs me
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs portfolio
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs links create 5000 - 'Invoice 42'
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs payroll upload web/static/example-payroll.csv
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs proofs create 'Lender review' 100000 30
 ```
 
 All commands were tested against the running server with a seeded session. The seed and its data were removed after the test.
@@ -66,20 +66,22 @@ npm test
 
 `npm test` compiles `PrivatePayroll.cash` and evaluates the covenant with a mock network provider. The design, limits, chipnet checklist, and audit scope are in `SMART-CONTRACT.md`.
 
-## MCP plan
+## MCP server
 
-MCP is planned, not implemented. It should expose a narrow set of tools over the same API:
+Implemented at `mcp/server.mjs`. Exposes a narrow set of tools over the same API:
 
 | Tool | Input | API call |
 |---|---|---|
-| `edj_create_link` | amount, token, note | `POST /api/links` |
-| `edj_create_proof` | subject, threshold, expiry days | `POST /api/disclose` |
-| `edj_get_portfolio` | none | `GET /api/portfolio` |
+| `createLink` | amount, token, note | `POST /api/links` |
+| `submitPayroll` | rows, passphrase | `POST /api/private-payroll` (rows are encrypted on the device; only ciphertext is sent) |
+| `createProof` | subject, threshold, expiresInDays, anchor | `POST /api/disclose` |
+| `getLink` | id | `GET /api/links/{id}` |
+| `getProof` | id | `GET /api/proofs/{id}` |
 
-Rules for the future MCP server:
+Rules enforced by the MCP server:
 
-- Require a scoped token with only the operations the agent needs.
-- Never expose logout or raw session creation.
-- Keep an allowlist of destinations and amounts.
-- Record every tool call with a request id and a redacted token reference.
-- Do not claim anonymity or ZK behavior.
+- `createLink`'s amount is capped by `PAGOR_MCP_MAX_AMOUNT` (default 100000 sats), checked server-side and not raisable by the agent.
+- Never exposes logout or raw session creation.
+- Does not claim anonymity or ZK behavior.
+
+See [MCP.md](MCP.md) for the full protocol details.

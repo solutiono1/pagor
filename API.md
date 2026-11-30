@@ -17,7 +17,7 @@ JSON API served by the Go process. Base path: `/api`. All responses are JSON.
 }
 ```
 
-`derivedAddress` means `EDJ_XPUB` is configured and links get a fresh `m/0/index` address. `feeRate` is the satoshi-per-virtual-byte rate used by the review step.
+`derivedAddress` means `PAGOR_XPUB` is configured and links get a fresh `m/0/index` address. `feeRate` is the satoshi-per-virtual-byte rate used by the review step.
 
 `POST /api/links` derives a new address for every link when an xpub is configured. The response includes `derivationIndex`, which is `0` when the configured fallback address was used instead. Without an xpub the old single-address behaviour remains.
 
@@ -165,7 +165,7 @@ Methods: `createLink`, `getLink`, `submitPayroll`, `getPayroll`, `createProof`, 
 
 ## Persistence
 
-Records and the signing key are stored in `data/pagor.json` by default. The path can be changed with `EDJ_DATA_FILE`. The file is ignored by git. Prototype data survives a restart; it is not a substitute for an audited database.
+Records and the signing key are stored in `data/pagor.json` by default. The path can be changed with `PAGOR_DATA_FILE`. The file is ignored by git. Prototype data survives a restart; it is not a substitute for an audited database.
 
 ## Security note
 

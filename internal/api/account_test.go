@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"edj.cash/edj/internal/core"
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/core"
+	"usepagor.xyz/pagor/internal/store"
 	"golang.org/x/crypto/bcrypt"
 )
 

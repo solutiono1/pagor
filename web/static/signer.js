@@ -4,7 +4,7 @@
 
 import { planPayment, paymentUri } from './payment-math.js';
 
-const API = () => window.EDJ_API_BASE || '';
+const API = () => window.PAGOR_API_BASE || '';
 let cachedConfig = null;
 
 async function config() {
@@ -80,7 +80,7 @@ window.PagorSigner = {
       config(),
       fetchUtxos(context.address)
     ]);
-    const feeRate = settings.feeRate || window.EDJ_FEE_RATE || 1;
+    const feeRate = settings.feeRate || window.PAGOR_FEE_RATE || 1;
     const plan = planPayment(utxos, amountSats, feeRate);
     const bch = (Number(plan.amount) / 100000000).toFixed(8);
     return {

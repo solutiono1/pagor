@@ -2,33 +2,33 @@
 import { readFileSync } from 'node:fs'
 import { PagorClient } from '../../sdk/js/pagor.js'
 
-const baseUrl = process.env.EDJ_URL || 'http://localhost:8080'
-const token = process.env.EDJ_TOKEN
+const baseUrl = process.env.PAGOR_URL || 'http://localhost:8080'
+const token = process.env.PAGOR_TOKEN
 if (!token) {
-  console.error('Set EDJ_TOKEN to your session token')
+  console.error('Set PAGOR_TOKEN to your session token')
   process.exit(1)
 }
 
-const edj = new PagorClient({ baseUrl, token })
+const pagor = new PagorClient({ baseUrl, token })
 const [command, ...args] = process.argv.slice(2)
 
 const show = (value) => console.log(JSON.stringify(value, null, 2))
 
 try {
   if (command === 'me') {
-    show(await edj.me())
+    show(await pagor.me())
   } else if (command === 'portfolio') {
-    show(await edj.portfolio())
+    show(await pagor.portfolio())
   } else if (command === 'links' && args[0] === 'create') {
     const amount = Number(args[1])
     const tokenId = args[2] && args[2] !== '-' ? args[2] : null
     const note = args.slice(3).join(' ')
-    show(await edj.createLink({ amount, token: tokenId, note }))
+    show(await pagor.createLink({ amount, token: tokenId, note }))
   } else if (command === 'payroll' && args[0] === 'upload') {
     const csv = readFileSync(args[1], 'utf8')
-    show(await edj.submitPayroll(csv, args[1].split('/').pop()))
+    show(await pagor.submitPayroll(csv, args[1].split('/').pop()))
   } else if (command === 'proofs' && args[0] === 'create') {
-    show(await edj.createProof({
+    show(await pagor.createProof({
       subject: args[1],
       threshold: Number(args[2]),
       expiresInDays: args[3] ? Number(args[3]) : 30

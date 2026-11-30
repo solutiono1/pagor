@@ -53,7 +53,7 @@ func NewProof(signer ProofSigner, subject string, threshold int64, days int, anc
 }
 
 // KMSClient signs claims through an external HTTP signer. Configure it with
-// EDJ_KMS_SIGN_URL and optionally EDJ_KMS_TOKEN. The endpoint must accept
+// PAGOR_KMS_SIGN_URL and optionally PAGOR_KMS_TOKEN. The endpoint must accept
 // {"claim": "..."} and return {"signature": "<base64url>", "publicKey": "<base64url>"}.
 type KMSClient struct {
 	URL       string

@@ -17,7 +17,7 @@ import { PagorClient } from '@pagor/sdk'
 
 const pagor = new PagorClient({
   baseUrl: 'https://pagor.finance',
-  token: localStorage.getItem('edj_session')
+  token: localStorage.getItem('pagor_session')
 })
 
 const link = await pagor.createLink({ amount: 25000, note: 'Invoice 42' })

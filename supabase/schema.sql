@@ -1,4 +1,4 @@
--- edj Supabase schema.
+-- pagor Supabase schema.
 -- Run in the Supabase SQL editor. The service role key is used only by the backend.
 
 create table if not exists public.links (

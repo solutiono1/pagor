@@ -3,7 +3,7 @@ package store
 import (
 	"time"
 
-	"edj.cash/edj/internal/core"
+	"usepagor.xyz/pagor/internal/core"
 )
 
 // SessionTTL is how long a session stays valid without activity.

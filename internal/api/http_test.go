@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"edj.cash/edj/internal/chain"
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/chain"
+	"usepagor.xyz/pagor/internal/store"
 )
 
 const testXpub = "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8"
@@ -31,8 +31,8 @@ func createLink(t *testing.T, s *Server) map[string]any {
 }
 
 func TestCreateLinkDerivesFreshAddress(t *testing.T) {
-	t.Setenv("EDJ_XPUB", testXpub)
-	t.Setenv("EDJ_TOKEN_XPUB", "")
+	t.Setenv("PAGOR_XPUB", testXpub)
+	t.Setenv("PAGOR_TOKEN_XPUB", "")
 	s := &Server{Store: store.New(), Chain: chain.BCH{ReceiveAddress: "bitcoincash:fallback"}}
 
 	first := createLink(t, s)
@@ -57,7 +57,7 @@ func TestCreateLinkDerivesFreshAddress(t *testing.T) {
 }
 
 func TestCreateLinkFallsBackToConfiguredAddress(t *testing.T) {
-	t.Setenv("EDJ_XPUB", "")
+	t.Setenv("PAGOR_XPUB", "")
 	s := &Server{Store: store.New(), Chain: chain.BCH{ReceiveAddress: "bitcoincash:configured"}}
 	body := createLink(t, s)
 	if body["address"] != "bitcoincash:configured" {
@@ -69,7 +69,7 @@ func TestCreateLinkFallsBackToConfiguredAddress(t *testing.T) {
 }
 
 func TestFreshAddressRejectsInvalidXpub(t *testing.T) {
-	t.Setenv("EDJ_XPUB", "garbage")
+	t.Setenv("PAGOR_XPUB", "garbage")
 	s := &Server{Store: store.New(), Chain: chain.BCH{ReceiveAddress: "bitcoincash:configured"}}
 	if _, _, err := s.freshAddress(context.Background(), nil); err == nil {
 		t.Fatal("invalid xpub was accepted")

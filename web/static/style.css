@@ -144,7 +144,7 @@
 .dev-link:hover{gap:12px;color:#fff}
 .dev-link span{font-family:'JetBrains Mono'}
 
-/* GET EDJ --------------------------------------------------- */
+/* GET PAGOR --------------------------------------------------- */
 .get-pagor{background:#2A5CE6;color:#fff;padding:96px 0 0;overflow:hidden;position:relative;isolation:isolate}
 .get-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:64px;align-items:center;min-height:430px}
 .get-copy .eyebrow{color:rgba(255,255,255,.72)}

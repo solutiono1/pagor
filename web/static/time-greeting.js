@@ -4,7 +4,7 @@
 const greetingEl = document.getElementById('welcome-greeting');
 if (greetingEl) {
   let name = '';
-  try { name = localStorage.getItem('edj_name') || ''; } catch (error) {}
+  try { name = localStorage.getItem('pagor_name') || ''; } catch (error) {}
 
   const firstName = (value) => {
     const clean = String(value || '').trim();
@@ -32,9 +32,9 @@ if (greetingEl) {
   // The name may not be cached yet. Read it from the existing session once.
   if (!name) {
     try {
-      const token = localStorage.getItem('edj_session');
+      const token = localStorage.getItem('pagor_session');
       if (token) {
-        fetch((window.EDJ_API_BASE || '') + '/api/me', { headers: { Authorization: 'Bearer ' + token } })
+        fetch((window.PAGOR_API_BASE || '') + '/api/me', { headers: { Authorization: 'Bearer ' + token } })
           .then((response) => (response.ok ? response.json() : null))
           .then((user) => {
             if (user && user.name) {

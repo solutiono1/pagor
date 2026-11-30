@@ -1,4 +1,4 @@
-module edj.cash/edj
+module usepagor.xyz/pagor
 
 go 1.23
 

@@ -6,10 +6,10 @@ import (
 	"os"
 	"time"
 
-	"edj.cash/edj/internal/api"
-	"edj.cash/edj/internal/chain"
-	"edj.cash/edj/internal/core"
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/api"
+	"usepagor.xyz/pagor/internal/chain"
+	"usepagor.xyz/pagor/internal/core"
+	"usepagor.xyz/pagor/internal/store"
 )
 
 func main() {
@@ -24,7 +24,7 @@ func main() {
 	var storeImpl store.Store
 	var signer core.ProofSigner
 	var err error
-	kmsURL := os.Getenv("EDJ_KMS_SIGN_URL")
+	kmsURL := os.Getenv("PAGOR_KMS_SIGN_URL")
 	if supabaseURL := os.Getenv("SUPABASE_URL"); supabaseURL != "" {
 		key := os.Getenv("SUPABASE_SERVICE_ROLE_KEY")
 		if key == "" {
@@ -38,9 +38,9 @@ func main() {
 			signer = local
 		}
 	} else {
-		dataFile := os.Getenv("EDJ_DATA_FILE")
+		dataFile := os.Getenv("PAGOR_DATA_FILE")
 		if dataFile == "" {
-			dataFile = "data/edj.json"
+			dataFile = "data/pagor.json"
 		}
 		if kmsURL != "" {
 			storeImpl, err = store.NewPersistentNoSigner(dataFile)
@@ -56,20 +56,20 @@ func main() {
 		log.Fatalf("open store: %v", err)
 	}
 	if kmsURL != "" {
-		signer = core.NewKMSClient(kmsURL, os.Getenv("EDJ_KMS_TOKEN"))
+		signer = core.NewKMSClient(kmsURL, os.Getenv("PAGOR_KMS_TOKEN"))
 		if signer.PublicKeyBase64() == "" {
 			log.Fatal("KMS signer did not return a public key")
 		}
 	}
 	s := &api.Server{
 		Chain: chain.BCH{
-			ReceiveAddress: os.Getenv("EDJ_RECEIVE_ADDRESS"),
-			TokenAddress:   os.Getenv("EDJ_TOKEN_ADDRESS"),
+			ReceiveAddress: os.Getenv("PAGOR_RECEIVE_ADDRESS"),
+			TokenAddress:   os.Getenv("PAGOR_TOKEN_ADDRESS"),
 		},
 		Store:  storeImpl,
 		Signer: signer,
 	}
-	if host := os.Getenv("EDJ_ELECTRUM_HOST"); host != "" {
+	if host := os.Getenv("PAGOR_ELECTRUM_HOST"); host != "" {
 		s.Electrum = chain.NewElectrum(host)
 	}
 
@@ -144,7 +144,7 @@ func main() {
 	}()
 
 	log.Printf("pagor listening on %s", addr)
-	origin := os.Getenv("EDJ_PUBLIC_ORIGIN")
+	origin := os.Getenv("PAGOR_PUBLIC_ORIGIN")
 	if origin == "" {
 		origin = "*"
 	}

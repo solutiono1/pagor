@@ -5,7 +5,7 @@
 pagor is one Go binary. It serves static HTML pages, hand-written CSS, a small amount of vanilla JavaScript, and a JSON API. The frontend has no build step. htmx is vendored locally but the pages currently use ordinary fetch calls.
 
 ```
-cmd/edj/                    server entrypoint, routes
+cmd/pagor/                    server entrypoint, routes
 internal/
   api/                    HTTP handlers, session checks
   core/                   links, payroll parsing, signed statements
@@ -41,7 +41,7 @@ Privacy claims are limited:
 
 ## Store
 
-Records and the signing key are written to `data/pagor.json` using an atomic rename. The default path can be changed with `EDJ_DATA_FILE`. The file is ignored by git.
+Records and the signing key are written to `data/pagor.json` using an atomic rename. The default path can be changed with `PAGOR_DATA_FILE`. The file is ignored by git.
 
 This is a prototype store, not an audited database. It gives restart survival without adding a database dependency.
 

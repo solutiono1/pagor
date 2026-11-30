@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/store"
 )
 
 func authServer() *Server {

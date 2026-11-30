@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"edj.cash/edj/internal/chain"
+	"usepagor.xyz/pagor/internal/chain"
 )
 
 type PayrollRow struct {

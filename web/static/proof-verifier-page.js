@@ -5,7 +5,7 @@ import { verifyProof, anchorSummary } from './proof-verify.js';
 
 const claimEl = document.getElementById('claim');
 if (claimEl) {
-  const API = window.EDJ_API_BASE || '';
+  const API = window.PAGOR_API_BASE || '';
   const id = decodeURIComponent(location.pathname.split('/').pop() || '');
   const setText = (elementId, text) => {
     const el = document.getElementById(elementId);

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const API = window.EDJ_API_BASE || '';
+  const API = window.PAGOR_API_BASE || '';
   const status = document.getElementById('auth-status') || document.getElementById('gstatus');
   const mode = document.body.dataset.auth || 'login';
 
@@ -12,9 +12,9 @@
   };
 
   const signedIn = (data) => {
-    localStorage.setItem('edj_session', data.token);
+    localStorage.setItem('pagor_session', data.token);
     localStorage.setItem('pagor_known_browser', '1');
-    if (data.user?.name) localStorage.setItem('edj_name', data.user.name);
+    if (data.user?.name) localStorage.setItem('pagor_name', data.user.name);
     const hasLocalKey = Boolean(localStorage.getItem('pagor_wallet_v1'));
     const destination = mode === 'login' && hasLocalKey ? '/portfolio' : '/onboarding';
     setStatus('Signed in. Opening your account...', 'ok');

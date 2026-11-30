@@ -1,11 +1,11 @@
 (() => {
   'use strict';
 
-  const apiBase = window.EDJ_API_BASE || '';
+  const apiBase = window.PAGOR_API_BASE || '';
   const SESSION_TIMEOUT_MINUTES = 720; // 12 hours, recommended
   const SESSION_TIMEOUT_MS = SESSION_TIMEOUT_MINUTES * 60 * 1000;
   const LAST_ACTIVE_KEY = 'pagor_last_active';
-  const SESSION_KEY = 'edj_session';
+  const SESSION_KEY = 'pagor_session';
 
   const isAppPage = Boolean(document.querySelector('.app'));
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,7 +13,7 @@
   function clearSession() {
     try {
       localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem('edj_name');
+      localStorage.removeItem('pagor_name');
       localStorage.removeItem(LAST_ACTIVE_KEY);
     } catch (error) {}
   }

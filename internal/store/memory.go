@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"edj.cash/edj/internal/core"
+	"usepagor.xyz/pagor/internal/core"
 )
 
 type User struct {

@@ -25,8 +25,8 @@
 </div></main>
 <footer class="footer"><div class="wrap"><div class="foot-word" aria-hidden="true">pagor</div><p class="foot-bottom">© 2026 pagor · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div></footer>
 <script>
-const API=window.EDJ_API_BASE||'';
-const token=localStorage.getItem('edj_session');if(!token)location.href='/login';const AH={Authorization:'Bearer '+token};
+const API=window.PAGOR_API_BASE||'';
+const token=localStorage.getItem('pagor_session');if(!token)location.href='/login';const AH={Authorization:'Bearer '+token};
 document.getElementById('link-form').addEventListener('submit', async (e) => {
  e.preventDefault();
  const amount = Number(document.getElementById('amount').value);

@@ -5,8 +5,8 @@ import { encryptRows, decryptRows, parsePayrollCsv } from './private-payroll.js'
 
 const form = document.getElementById('pay-form');
 if (form) {
-  const API = window.EDJ_API_BASE || '';
-  const token = localStorage.getItem('edj_session');
+  const API = window.PAGOR_API_BASE || '';
+  const token = localStorage.getItem('pagor_session');
   const result = document.getElementById('pay-result');
   const summary = document.getElementById('pay-summary');
 

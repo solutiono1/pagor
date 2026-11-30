@@ -12,7 +12,7 @@ export default defineRailway(() => {
   const pagorApi = service("pagor-api", {
     source: repo,
     build: {
-      buildCommand: "go build -o bin/pagor ./cmd/edj",
+      buildCommand: "go build -o bin/pagor ./cmd/pagor",
       buildEnvironment: "V3",
       builder: "NIXPACKS",
     },

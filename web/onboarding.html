@@ -18,8 +18,8 @@
  </div>
 </main>
 <script type="module">
-const API=window.EDJ_API_BASE||'';
-const token=localStorage.getItem('edj_session');
+const API=window.PAGOR_API_BASE||'';
+const token=localStorage.getItem('pagor_session');
 if(!token){location.href='/login';}
 const H={Authorization:'Bearer '+token,'Content-Type':'application/json'};
 let me={};
@@ -73,7 +73,7 @@ document.getElementById('next2').onclick=async()=>{
   try {
     const result=await create(p);
     await fetch(API+'/api/wallet/link',{method:'POST',headers:H,body:JSON.stringify({address:result.address})});
-    localStorage.setItem('edj_name',me.name);
+    localStorage.setItem('pagor_name',me.name);
     showStep3(result.address, result.wif);
   } catch (error) {
     document.getElementById('card-hint').textContent=error?.message||'Could not create the wallet.';

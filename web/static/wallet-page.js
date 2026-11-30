@@ -241,10 +241,10 @@ if (list) {
 
   const renderHistory = async () => {
     if (!historyEl) return;
-    const token = localStorage.getItem('edj_session');
+    const token = localStorage.getItem('pagor_session');
     if (!token) return;
     try {
-      const res = await fetch((window.EDJ_API_BASE || '') + '/api/portfolio', {
+      const res = await fetch((window.PAGOR_API_BASE || '') + '/api/portfolio', {
         headers: { Authorization: 'Bearer ' + token }
       });
       const data = await res.json();

@@ -35,7 +35,7 @@ async function derivePayrollKey(subtle, passphrase, salt) {
 }
 
 export class PagorClient {
-  constructor({ baseUrl = (typeof window !== 'undefined' && window.EDJ_API_BASE) || '', token = null } = {}) {
+  constructor({ baseUrl = (typeof window !== 'undefined' && window.PAGOR_API_BASE) || '', token = null } = {}) {
     this.baseUrl = String(baseUrl).replace(/\/$/, '');
     this.token = token;
   }

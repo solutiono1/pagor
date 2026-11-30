@@ -39,7 +39,7 @@
  </div>
 </div></footer>
 <script>
-const API = window.EDJ_API_BASE || '';
+const API = window.PAGOR_API_BASE || '';
 (() => {
   const id = decodeURIComponent(location.pathname.split('/').pop() || '');
   const amountEl = document.getElementById('claim-amount');
@@ -106,7 +106,7 @@ const API = window.EDJ_API_BASE || '';
       return;
     }
     const signer = window.PagorSigner;
-    const canSign = Boolean(signer && window.PagorWallet && window.PagorWallet.connected && window.EDJ_SIGNER_ENABLED === true);
+    const canSign = Boolean(signer && window.PagorWallet && window.PagorWallet.connected && window.PAGOR_SIGNER_ENABLED === true);
     if (!canSign) {
       if (signer && window.PagorWallet && window.PagorWallet.connected) {
         setStatus('In-app signing is not enabled yet. Opening your wallet instead.');

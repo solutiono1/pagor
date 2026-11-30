@@ -25,16 +25,16 @@ Set these environment variables:
 | Variable | Purpose |
 |---|---|
 | `GOOGLE_CLIENT_ID` | Optional. Google sign-in client ID. Email sign-in works without it |
-| `EDJ_RECEIVE_ADDRESS` | BCH address for BCH links |
-| `EDJ_TOKEN_ADDRESS` | CashTokens address for token links |
-| `EDJ_XPUB` | Optional mainnet xpub. When set, each link gets a fresh `m/0/index` address |
-| `EDJ_TOKEN_XPUB` | Optional token-aware mainnet xpub for CashToken links |
-| `EDJ_FEE_RATE` | Optional sat/vB for review, defaults to `1` |
-| `EDJ_KMS_SIGN_URL` | Optional remote signer endpoint. When set, no local signing key is used |
-| `EDJ_KMS_TOKEN` | Optional bearer token for the KMS endpoint |
-| `EDJ_ELECTRUM_HOST` | Electrum host:port for UTXO reads and broadcast |
-| `EDJ_PUBLIC_ORIGIN` | Cloudflare Pages origin, for CORS |
-| `EDJ_TRUST_PROXY_HEADERS` | Set to `true` on Railway. Tells the login/signup rate limiter to key on the real client IP from `X-Forwarded-For`, which Railway's edge sets itself. Leave unset anywhere a client could reach the server directly, since an unprivileged caller could otherwise set that header to any value and get a fresh rate-limit bucket on every request |
+| `PAGOR_RECEIVE_ADDRESS` | BCH address for BCH links |
+| `PAGOR_TOKEN_ADDRESS` | CashTokens address for token links |
+| `PAGOR_XPUB` | Optional mainnet xpub. When set, each link gets a fresh `m/0/index` address |
+| `PAGOR_TOKEN_XPUB` | Optional token-aware mainnet xpub for CashToken links |
+| `PAGOR_FEE_RATE` | Optional sat/vB for review, defaults to `1` |
+| `PAGOR_KMS_SIGN_URL` | Optional remote signer endpoint. When set, no local signing key is used |
+| `PAGOR_KMS_TOKEN` | Optional bearer token for the KMS endpoint |
+| `PAGOR_ELECTRUM_HOST` | Electrum host:port for UTXO reads and broadcast |
+| `PAGOR_PUBLIC_ORIGIN` | Cloudflare Pages origin, for CORS |
+| `PAGOR_TRUST_PROXY_HEADERS` | Set to `true` on Railway. Tells the login/signup rate limiter to key on the real client IP from `X-Forwarded-For`, which Railway's edge sets itself. Leave unset anywhere a client could reach the server directly, since an unprivileged caller could otherwise set that header to any value and get a fresh rate-limit bucket on every request |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
 
@@ -54,18 +54,18 @@ Connect the GitHub repo as a Pages project. Set the build output directory to `w
 Before deploying, set the API base URL in `web/static/config.js`:
 
 ```js
-window.EDJ_API_BASE = 'https://<railway-service>';
+window.PAGOR_API_BASE = 'https://<railway-service>';
 ```
 
 Or use the helper script:
 
 ```bash
-EDJ_API_BASE=https://<railway-service> ./scripts/deploy-cloudflare.sh
+PAGOR_API_BASE=https://<railway-service> ./scripts/deploy-cloudflare.sh
 ```
 
-Every page loads `config.js` before the app scripts. All fetches prepend `window.EDJ_API_BASE`, so the frontend can talk to Render when hosted on Cloudflare.
+Every page loads `config.js` before the app scripts. All fetches prepend `window.PAGOR_API_BASE`, so the frontend can talk to Render when hosted on Cloudflare.
 
-For a single-origin deploy, leave `EDJ_API_BASE` empty and serve everything from the Go server.
+For a single-origin deploy, leave `PAGOR_API_BASE` empty and serve everything from the Go server.
 
 ## 4. Sign-in
 

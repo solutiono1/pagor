@@ -6,7 +6,7 @@
 import { chainById, isLive } from './chains.js';
 import { EvmWallet, EVM_CHAINS } from './evm-wallet.js';
 
-const API = () => (typeof window !== 'undefined' && window.EDJ_API_BASE) || '';
+const API = () => (typeof window !== 'undefined' && window.PAGOR_API_BASE) || '';
 
 export class PagorWalletAdapter {
   constructor(chainId) {

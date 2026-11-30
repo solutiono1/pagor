@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"edj.cash/edj/internal/core"
+	"usepagor.xyz/pagor/internal/core"
 )
 
 type snapshot struct {

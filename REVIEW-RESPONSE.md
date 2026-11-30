@@ -6,7 +6,7 @@ Review received 26 Nov 2026. Each point is recorded with its status, not just di
 
 **Valid in part.** A private link hides the amount from our UI, but Bitcoin Cash settlement is public. An observer can see amounts and addresses on a block explorer.
 
-What already existed: `EDJ_XPUB` gives every link a fresh `m/0/index` P2PKH address, recorded as `derivationIndex`. Two links never reuse an address. This is a fresh single-use receiving address, though it is not the Cash Code / RPA standard.
+What already existed: `PAGOR_XPUB` gives every link a fresh `m/0/index` P2PKH address, recorded as `derivationIndex`. Two links never reuse an address. This is a fresh single-use receiving address, though it is not the Cash Code / RPA standard.
 
 What is still true: funding many payouts from one treasury UTXO links those payouts on-chain. We do not hide that. The payroll UI and `SMART-CONTRACT.md` now state it explicitly and recommend funding each payout from a separate UTXO. Cash Code / RPA remains research, not a shipped integration.
 
@@ -34,4 +34,4 @@ What is still true: the batch covenant is chipnet-mock tested, not deployed, not
 
 ## Domain
 
-`usepagor.xyz` has been acquired. All page metadata and example links use it. Railway `EDJ_PUBLIC_ORIGIN` and the Google OAuth origin still need to be set to `https://usepagor.xyz` before the custom domain is served.
+`usepagor.xyz` has been acquired. All page metadata and example links use it. Railway `PAGOR_PUBLIC_ORIGIN` and the Google OAuth origin still need to be set to `https://usepagor.xyz` before the custom domain is served.

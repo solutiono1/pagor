@@ -17,12 +17,12 @@ type BCH struct {
 func (b BCH) AddressFor(ctx context.Context, token *string) (string, error) {
 	if token != nil {
 		if b.TokenAddress == "" {
-			return "", fmt.Errorf("EDJ_TOKEN_ADDRESS not configured")
+			return "", fmt.Errorf("PAGOR_TOKEN_ADDRESS not configured")
 		}
 		return b.TokenAddress, nil
 	}
 	if b.ReceiveAddress == "" {
-		return "", fmt.Errorf("EDJ_RECEIVE_ADDRESS not configured")
+		return "", fmt.Errorf("PAGOR_RECEIVE_ADDRESS not configured")
 	}
 	return b.ReceiveAddress, nil
 }

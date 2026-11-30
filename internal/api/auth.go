@@ -13,21 +13,21 @@ import (
 	"sync"
 	"time"
 
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/store"
 	"golang.org/x/crypto/bcrypt"
 )
 
 func (s *Server) Config(w http.ResponseWriter, r *http.Request) {
-	feeRate := os.Getenv("EDJ_FEE_RATE")
+	feeRate := os.Getenv("PAGOR_FEE_RATE")
 	if feeRate == "" {
 		feeRate = "1"
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"googleClientId":  os.Getenv("GOOGLE_CLIENT_ID"),
-		"receiveAddress":  os.Getenv("EDJ_RECEIVE_ADDRESS"),
-		"tokenAddress":    os.Getenv("EDJ_TOKEN_ADDRESS"),
-		"derivedAddress":  os.Getenv("EDJ_XPUB") != "",
-		"tokenDerivation": os.Getenv("EDJ_TOKEN_XPUB") != "",
+		"receiveAddress":  os.Getenv("PAGOR_RECEIVE_ADDRESS"),
+		"tokenAddress":    os.Getenv("PAGOR_TOKEN_ADDRESS"),
+		"derivedAddress":  os.Getenv("PAGOR_XPUB") != "",
+		"tokenDerivation": os.Getenv("PAGOR_TOKEN_XPUB") != "",
 		"feeRate":         feeRate,
 		"network":         "mainnet",
 	})
@@ -140,7 +140,7 @@ func (l *attemptLimiter) allow(key string) bool {
 // Railway's edge. Otherwise any client can pick a fresh IP on every request
 // and get a fresh rate-limit bucket, defeating the login/signup limiter
 // entirely.
-var trustProxyHeaders = os.Getenv("EDJ_TRUST_PROXY_HEADERS") == "true"
+var trustProxyHeaders = os.Getenv("PAGOR_TRUST_PROXY_HEADERS") == "true"
 
 func clientIP(r *http.Request) string {
 	if trustProxyHeaders {

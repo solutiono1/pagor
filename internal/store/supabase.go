@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"edj.cash/edj/internal/core"
+	"usepagor.xyz/pagor/internal/core"
 )
 
 // Supabase stores records through the PostgREST API using snake_case column

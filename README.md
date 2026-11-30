@@ -50,7 +50,7 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 
 ### Payments
 
-- Private links with a fresh `m/0/index` P2PKH address per link when `EDJ_XPUB` is configured. A link never reuses an address. Without an xpub the operator-configured address is used.
+- Private links with a fresh `m/0/index` P2PKH address per link when `PAGOR_XPUB` is configured. A link never reuses an address. Without an xpub the operator-configured address is used.
 - Review-first signer: select inputs, estimate the fee, handle change and dust, build the transaction, sign locally with the device wallet after review, then require a separate explicit broadcast action.
 - `bitcoincash:` URI fallback when in-app signing is off or the wallet cannot connect.
 - Electrum client for UTXO reads and broadcast.
@@ -124,19 +124,20 @@ Open `http://localhost:8080`.
 |---|---|---|
 | `ADDR` or `PORT` | `:8080` | Listen address |
 | `GOOGLE_CLIENT_ID` | none | Optional Google sign-in client ID |
-| `EDJ_RECEIVE_ADDRESS` | none | Fallback BCH address for links |
-| `EDJ_TOKEN_ADDRESS` | none | Fallback CashTokens address |
-| `EDJ_XPUB` | none | Mainnet xpub for fresh link addresses |
-| `EDJ_TOKEN_XPUB` | none | Token-aware mainnet xpub |
-| `EDJ_FEE_RATE` | `1` | Satoshis per virtual byte for review |
-| `EDJ_ELECTRUM_HOST` | none | Electrum host and port for UTXO reads and broadcast |
+| `PAGOR_RECEIVE_ADDRESS` | none | Fallback BCH address for links |
+| `PAGOR_TOKEN_ADDRESS` | none | Fallback CashTokens address |
+| `PAGOR_XPUB` | none | Mainnet xpub for fresh link addresses |
+| `PAGOR_TOKEN_XPUB` | none | Token-aware mainnet xpub |
+| `PAGOR_FEE_RATE` | `1` | Satoshis per virtual byte for review |
+| `PAGOR_ELECTRUM_HOST` | none | Electrum host and port for UTXO reads and broadcast |
 | `PAGOR_SIGNER_ENABLED` | `false` | Future browser-wallet signing gate. Device wallets and imported keys sign locally after review. |
-| `EDJ_KMS_SIGN_URL` | none | Remote proof signer endpoint. Disables local signing key generation |
-| `EDJ_KMS_TOKEN` | none | Bearer token for the KMS endpoint |
-| `EDJ_PUBLIC_ORIGIN` | `*` | Allowed CORS origin for the deployed API |
+| `PAGOR_KMS_SIGN_URL` | none | Remote proof signer endpoint. Disables local signing key generation |
+| `PAGOR_KMS_TOKEN` | none | Bearer token for the KMS endpoint |
+| `PAGOR_PUBLIC_ORIGIN` | `*` | Allowed CORS origin for the deployed API |
+| `PAGOR_TRUST_PROXY_HEADERS` | `false` | Set to `true` only behind a reverse proxy that itself sets `X-Forwarded-For` (e.g. Railway). Lets the login/signup rate limiter key on the real client IP |
 | `SUPABASE_URL` | none | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | none | Backend-only Supabase key |
-| `EDJ_DATA_FILE` | `data/edj.json` | Local store path when Supabase is not configured |
+| `PAGOR_DATA_FILE` | `data/pagor.json` | Local store path when Supabase is not configured |
 
 For Google sign-in, add `http://localhost:8080` and `http://127.0.0.1:8080` as authorized JavaScript origins. See [GOOGLE-OAUTH.md](GOOGLE-OAUTH.md).
 
@@ -167,7 +168,7 @@ Coverage:
 ## Layout
 
 ```
-cmd/edj/              server entrypoint and routes
+cmd/pagor/              server entrypoint and routes
 internal/api/         HTTP handlers, session checks, auth and account lifecycle
 internal/core/        links, payroll, disclosure proofs, proof signers
 internal/chain/       BCH adapter, cashaddr encoding, HD derivation, Electrum
@@ -188,7 +189,7 @@ import { PagorClient } from '@pagor/sdk'
 
 const pagor = new PagorClient({
   baseUrl: 'https://api.usepagor.xyz',
-  token: localStorage.getItem('edj_session')
+  token: localStorage.getItem('pagor_session')
 })
 
 const link = await pagor.createLink({ amount: 25000, note: 'Invoice 42' })
@@ -203,12 +204,12 @@ The deprecated `submitPayroll` sends a plaintext CSV and will be removed in 0.2.
 ## CLI
 
 ```bash
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs me
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs portfolio
-EDJ_TOKEN=<token> node tools/cli/pagor.mjs links create 5000 - 'Invoice 42'
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs me
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs portfolio
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs links create 5000 - 'Invoice 42'
 ```
 
-`EDJ_URL` defaults to `http://localhost:8080`.
+`PAGOR_URL` defaults to `http://localhost:8080`.
 
 ## MCP
 

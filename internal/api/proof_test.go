@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"edj.cash/edj/internal/core"
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/core"
+	"usepagor.xyz/pagor/internal/store"
 )
 
 func TestSigningKeyEndpoint(t *testing.T) {

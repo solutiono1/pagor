@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"edj.cash/edj/internal/chain"
-	"edj.cash/edj/internal/core"
-	"edj.cash/edj/internal/store"
+	"usepagor.xyz/pagor/internal/chain"
+	"usepagor.xyz/pagor/internal/core"
+	"usepagor.xyz/pagor/internal/store"
 )
 
 type portfolioActivity struct {
@@ -56,10 +56,10 @@ type linkRequest struct {
 // Without an xpub it falls back to the operator's configured address, which is
 // the v1 behaviour. It never reuses an address already assigned to a link.
 func (s *Server) freshAddress(ctx context.Context, token *string) (string, uint32, error) {
-	xpub := os.Getenv("EDJ_XPUB")
+	xpub := os.Getenv("PAGOR_XPUB")
 	tokenAware := false
 	if token != nil {
-		xpub = os.Getenv("EDJ_TOKEN_XPUB")
+		xpub = os.Getenv("PAGOR_TOKEN_XPUB")
 		tokenAware = true
 	}
 	if xpub == "" {

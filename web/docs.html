@@ -96,7 +96,7 @@ Grace,bitcoincash:pexample,98000</pre>
 
 const pagor = new PagorClient({
   baseUrl: location.origin,
-  token: localStorage.getItem('edj_session')
+  token: localStorage.getItem('pagor_session')
 })
 
 const link = await pagor.createLink({ amount: 25000, note: 'Invoice 42' })

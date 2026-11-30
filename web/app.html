@@ -46,8 +46,8 @@
 <button class="ed-fab" id="ed-fab" type="button" aria-label="Open Ed assistant"><span class="ed-fab-mark">pagor</span></button>
 <div class="assistant" id="ed-assistant"><div class="assistant-head"><span class="brand-mark small"></span><b>Ed · your guide</b><button class="btn btn-sm btn-line" id="ed-close" style="margin-left:auto;height:30px;padding:0 10px">×</button></div><div class="chat" id="chat"><div class="msg">Hi - I'm Ed. Ask me about links, payroll, proofs or your wallet.</div></div><input id="chat-input" placeholder="Ask Ed"></div>
 <script>
-const API=window.EDJ_API_BASE||'';
-const token=localStorage.getItem('edj_session');
+const API=window.PAGOR_API_BASE||'';
+const token=localStorage.getItem('pagor_session');
 if(!token)location.href='/login';
 const H={Authorization:'Bearer '+token};
 const path=location.pathname;
@@ -82,8 +82,8 @@ document.getElementById('proof-form').addEventListener('submit',async e=>{e.prev
 const chat=document.getElementById('chat'),input=document.getElementById('chat-input');
 input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||!input.value.trim())return;const q=input.value;input.value='';const mine=document.createElement('div');mine.className='msg me';mine.textContent=q;chat.appendChild(mine);const r=await fetch(API+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});const d=await r.json();const reply=document.createElement('div');reply.className='msg';reply.appendChild(document.createTextNode(d.answer+' '));const a=document.createElement('a');a.href=d.link;a.style.color='var(--blue)';a.textContent='Open →';reply.appendChild(a);chat.appendChild(reply);chat.scrollTop=chat.scrollHeight;});
 document.getElementById('notif-btn').onclick=()=>location.href='/notifications';
-document.getElementById('logout2').onclick=()=>{localStorage.removeItem('edj_session');location.href='/';};
-const accountAction=async(path,label)=>{const out=document.getElementById('account-result');out.textContent=label;try{const r=await fetch(API+path,{method:'POST',headers:H,body:'{}'});const d=await r.json();if(!r.ok){out.textContent=d.error?.message||'Failed';return;}if(d.token)localStorage.setItem('edj_session',d.token);if(path==='/api/account/delete'||path==='/api/account/disable'){localStorage.removeItem('edj_session');out.textContent='Your account is now '+d.status+'. Sign in again and choose Restore in Settings.';setTimeout(()=>location.href='/login',3000);return;}out.textContent=d.message||label+' done.';const b=document.getElementById('restore-account');if(b)b.hidden=true;}catch(e){out.textContent='Could not reach the server.';}};
+document.getElementById('logout2').onclick=()=>{localStorage.removeItem('pagor_session');location.href='/';};
+const accountAction=async(path,label)=>{const out=document.getElementById('account-result');out.textContent=label;try{const r=await fetch(API+path,{method:'POST',headers:H,body:'{}'});const d=await r.json();if(!r.ok){out.textContent=d.error?.message||'Failed';return;}if(d.token)localStorage.setItem('pagor_session',d.token);if(path==='/api/account/delete'||path==='/api/account/disable'){localStorage.removeItem('pagor_session');out.textContent='Your account is now '+d.status+'. Sign in again and choose Restore in Settings.';setTimeout(()=>location.href='/login',3000);return;}out.textContent=d.message||label+' done.';const b=document.getElementById('restore-account');if(b)b.hidden=true;}catch(e){out.textContent='Could not reach the server.';}};
 fetch(API+'/api/account',{headers:H}).then(r=>r.json()).then(a=>{const el=document.getElementById('account-status');if(el&&a.status&&a.status!=='active'){el.textContent='Your account is '+a.status+'.';const b=document.getElementById('restore-account');if(b)b.hidden=false;}}).catch(()=>{});
 const disableBtn=document.getElementById('disable-account'),deleteBtn=document.getElementById('delete-account'),restoreBtn=document.getElementById('restore-account');
 if(disableBtn)disableBtn.onclick=()=>accountAction('/api/account/disable','Disabling...');
