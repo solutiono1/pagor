@@ -307,22 +307,23 @@ func (s *Supabase) Proofs() []*core.DisclosureProof {
 // userRow includes the password hash, which is deliberately not part of User
 // because User is serialized to the browser by /api/me.
 type userRow struct {
-	Sub          string     `json:"sub"`
-	Email        string     `json:"email"`
-	Name         string     `json:"name"`
-	PasswordHash string     `json:"password_hash"`
-	Status       string     `json:"status"`
-	DeletedAt    *time.Time `json:"deleted_at"`
+	Sub           string     `json:"sub"`
+	Email         string     `json:"email"`
+	Name          string     `json:"name"`
+	PasswordHash  string     `json:"password_hash"`
+	WalletAddress string     `json:"wallet_address"`
+	Status        string     `json:"status"`
+	DeletedAt     *time.Time `json:"deleted_at"`
 }
 
 func (r userRow) user() *User {
-	return &User{Sub: r.Sub, Email: r.Email, Name: r.Name, Status: r.Status, DeletedAt: r.DeletedAt}
+	return &User{Sub: r.Sub, Email: r.Email, Name: r.Name, WalletAddress: r.WalletAddress, Status: r.Status, DeletedAt: r.DeletedAt}
 }
 
 func (u *User) rowWithHash(hash string) userRow {
 	return userRow{
 		Sub: u.Sub, Email: u.Email, Name: u.Name, PasswordHash: hash,
-		Status: u.Status, DeletedAt: u.DeletedAt,
+		WalletAddress: u.WalletAddress, Status: u.Status, DeletedAt: u.DeletedAt,
 	}
 }
 
@@ -333,11 +334,15 @@ func (s *Supabase) UpsertUser(u *User) (*User, bool) {
 	}
 	hash := ""
 	status := ""
+	walletAddress := u.WalletAddress
 	var deletedAt *time.Time
 	if len(existing) > 0 {
 		hash = existing[0].PasswordHash
 		status = existing[0].Status
 		deletedAt = existing[0].DeletedAt
+		if walletAddress == "" {
+			walletAddress = existing[0].WalletAddress
+		}
 	}
 	if status == "" {
 		status = "active"
@@ -346,7 +351,7 @@ func (s *Supabase) UpsertUser(u *User) (*User, bool) {
 	u.DeletedAt = deletedAt
 	row := userRow{
 		Sub: u.Sub, Email: u.Email, Name: u.Name, PasswordHash: hash,
-		Status: status, DeletedAt: deletedAt,
+		WalletAddress: walletAddress, Status: status, DeletedAt: deletedAt,
 	}
 	_ = s.request(http.MethodPost, "users", url.Values{"on_conflict": {"sub"}}, row, nil)
 	return u, len(existing) == 0
@@ -397,18 +402,27 @@ func (s *Supabase) PasswordHash(sub string) (string, bool) {
 }
 
 func (s *Supabase) PutSession(token, sub string) {
+	now := time.Now().UTC().Format(time.RFC3339)
 	_ = s.request(http.MethodPost, "sessions", url.Values{"on_conflict": {"token"}}, map[string]string{
-		"token": token, "sub": sub,
+		"token": token, "sub": sub, "last_seen": now,
 	}, nil)
 }
 
 func (s *Supabase) Session(token string) (string, bool) {
 	var out []struct {
-		Sub string `json:"sub"`
+		Sub      string    `json:"sub"`
+		LastSeen time.Time `json:"last_seen"`
 	}
 	if err := s.request(http.MethodGet, "sessions", url.Values{"token": {"eq." + token}}, nil, &out); err != nil || len(out) == 0 {
 		return "", false
 	}
+	if !out[0].LastSeen.IsZero() && time.Since(out[0].LastSeen) > SessionTTL {
+		s.DeleteSession(token)
+		return "", false
+	}
+	_ = s.request(http.MethodPatch, "sessions", url.Values{"token": {"eq." + token}}, map[string]string{
+		"last_seen": time.Now().UTC().Format(time.RFC3339),
+	}, nil)
 	return out[0].Sub, true
 }
 

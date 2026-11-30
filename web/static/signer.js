@@ -1,6 +1,6 @@
-// Review-first BCH payment path. Signing is gated by PAGOR_SIGNER_ENABLED;
-// broadcasting is always a separate, explicit call. Wallets approve the
-// signature in their own UI. Nothing is broadcast automatically.
+// Review-first BCH payment path. The device wallet or an imported key signs
+// locally after review. Broadcasting is always a separate, explicit call.
+// Nothing is broadcast automatically.
 
 import { planPayment, paymentUri } from './payment-math.js';
 
@@ -23,11 +23,13 @@ function reverseHex32(hexString) {
   return out;
 }
 
-function requireWallet() {
-  if (!window.PagorWallet || !window.PagorWallet.connected) {
-    throw new Error('Connect a wallet first');
+// The active signer is the device wallet or an imported in-memory key.
+async function walletContext() {
+  if (typeof window !== 'undefined' && window.PagorKeyWallet && window.PagorKeyWallet.connected) {
+    const mod = await import('/static/vendor/bch.js');
+    return { address: window.PagorKeyWallet.address, mod, imported: true };
   }
-  return { mod: window.PagorWallet.module(), mgr: window.PagorWallet.manager() };
+  throw new Error('Unlock your Pagor wallet or import a key first');
 }
 
 async function fetchUtxos(address) {
@@ -72,42 +74,47 @@ function makeSourceOutputs(mod, plan, address) {
 
 window.PagorSigner = {
   async review({ to, amountSats }) {
-    const { address } = requireWallet();
+    const context = await walletContext();
     if (!to) throw new Error('Missing destination address');
     const [settings, utxos] = await Promise.all([
       config(),
-      fetchUtxos(address)
+      fetchUtxos(context.address)
     ]);
     const feeRate = settings.feeRate || window.EDJ_FEE_RATE || 1;
     const plan = planPayment(utxos, amountSats, feeRate);
     const bch = (Number(plan.amount) / 100000000).toFixed(8);
     return {
       to,
-      address,
+      address: context.address,
       feeRate,
+      imported: context.imported,
       ...plan,
       summary: `Pay ${bch} BCH to ${to}. Network fee ${plan.fee.toString()} sats. Change ${plan.change.toString()} sats.`
     };
   },
 
   async build(review) {
-    const { mod, mgr } = requireWallet();
+    const context = await walletContext();
+    const { mod } = context;
     const toLock = mod.cashAddressToLockingBytecode(review.to).bytecode;
     const changeLock = mod.cashAddressToLockingBytecode(review.address).bytecode;
     const sourceOutputs = makeSourceOutputs(mod, review, review.address);
-    const inputs = sourceOutputs.map((source, i) => ({
+    const inputs = sourceOutputs.map((source) => ({
       outpointIndex: source.outpointIndex,
       outpointTransactionHash: source.outpointTransactionHash,
       sequenceNumber: 0xfffffffe,
       unlockingBytecode: new Uint8Array()
     }));
-    const paths = findInputPaths(mod, mgr, review.address);
-    const path = paths[review.address];
-    const inputPaths = inputs.map((_, i) => [
-      i,
-      path ? (path[0] === 0 ? 'receive' : 'change') : 'receive',
-      path ? path[1] : 0
-    ]);
+    let inputPaths = [];
+    if (!context.imported && context.mgr) {
+      const paths = findInputPaths(mod, context.mgr, review.address);
+      const path = paths[review.address];
+      inputPaths = inputs.map((_, i) => [
+        i,
+        path ? (path[0] === 0 ? 'receive' : 'change') : 'receive',
+        path ? path[1] : 0
+      ]);
+    }
     const outputs = [{ lockingBytecode: toLock, valueSatoshis: review.amount }];
     if (review.change > 0n) outputs.push({ lockingBytecode: changeLock, valueSatoshis: review.change });
     const transactionHex = mod.binToHex(mod.encodeTransaction({
@@ -117,21 +124,12 @@ window.PagorSigner = {
   },
 
   async sign(review, built) {
-    if (window.PAGOR_SIGNER_ENABLED !== true) {
-      throw new Error('Signer is not enabled. Use your wallet payment URI instead.');
+    const context = await walletContext();
+    if (!context.imported) {
+      throw new Error('Unlock your Pagor wallet or import a key first');
     }
-    const { mgr } = requireWallet();
-    const bch = (Number(review.amount) / 100000000).toFixed(8);
-    const response = await mgr.signTransaction({
-      transaction: {
-        transaction: built.transactionHex,
-        sourceOutputs: built.sourceOutputs,
-        userPrompt: `Review and sign: ${bch} BCH to ${review.to}. No broadcast yet.`,
-        broadcast: false
-      },
-      inputPaths: built.inputPaths
-    });
-    return response.signedTransaction;
+    const result = await window.PagorKeyWallet.sign(review, built);
+    return result.signedTransaction;
   },
 
   // Convenience path for callers that want review, build and sign together.

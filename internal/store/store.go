@@ -6,6 +6,9 @@ import (
 	"edj.cash/edj/internal/core"
 )
 
+// SessionTTL is how long a session stays valid without activity.
+const SessionTTL = 12 * time.Hour
+
 type Store interface {
 	PutLink(*core.Link)
 	GetLink(string) (*core.Link, bool)

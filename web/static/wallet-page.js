@@ -99,13 +99,11 @@ if (list) {
       if (!adapter.connected) {
         refs.status.textContent = 'Not connected';
         if (chain.id === 'bch') {
-          setButton(refs, 'Connect', () => {
-            if (window.PagorConnectBch) {
-              window.PagorConnectBch();
-            } else {
-              adapter.connect().catch((error) => {
-                refs.status.textContent = error?.message || 'Could not connect.';
-              });
+          setButton(refs, 'Unlock or import', () => {
+            const el = document.getElementById('kit-pass') || document.getElementById('key-wif');
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.focus();
             }
           });
         } else {

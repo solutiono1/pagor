@@ -1,121 +1,137 @@
 (() => {
   'use strict';
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const $ = (sel, root = document) => root.querySelector(sel);
-  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-
-  // Session timeout configuration (minutes until session expires)
-  // Highly recommend 12 hours = 720 minutes. Minimum 6 hours = 360.
-  const SESSION_TIMEOUT_MINUTES = 720;
-
-  // Session-aware: check login status on page load
   const apiBase = window.EDJ_API_BASE || '';
-  const session = localStorage.getItem('edj_session');
-  
-  // If user is signed in, show portfolio section immediately
-  if (session) {
-    fetch(apiBase + '/api/me', { headers: { Authorization: 'Bearer ' + session } })
-      .then((r) => r.json())
-      .then((u) => {
-        if (u && u.sub) {
-          // Valid session: show portfolio section, hide landing
-          document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== '/portfolio');
-          document.querySelectorAll('.nav-item').forEach(a => a.classList.add('active'));
-          // Update avatar/name
-          const ue = document.getElementById('profile-email');
-          if (u.email) ue.textContent = u.email;
-          const an = document.getElementById('profile-name');
-          if (u.name) an.textContent = u.name;
-          const av = document.getElementById('avatar');
-          if (u.name) av.textContent = u.name.slice(0,2).toUpperCase();
-        } else {
-          // Invalid session: clear and show landing
-          localStorage.removeItem('edj_session');
-        }
-      })
-      .catch(() => {
-        localStorage.removeItem('edj_session');
-      });
+  const SESSION_TIMEOUT_MINUTES = 720; // 12 hours, recommended
+  const SESSION_TIMEOUT_MS = SESSION_TIMEOUT_MINUTES * 60 * 1000;
+  const LAST_ACTIVE_KEY = 'pagor_last_active';
+  const SESSION_KEY = 'edj_session';
+
+  const isAppPage = Boolean(document.querySelector('.app'));
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function clearSession() {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem('edj_name');
+      localStorage.removeItem(LAST_ACTIVE_KEY);
+    } catch (error) {}
   }
 
-  // "Get started" button handler (for unsigned-in users)
-  const gsBtn = document.getElementById('get-started');
-  if (gsBtn) {
-    gsBtn.addEventListener('click', async () => {
-      // Final session check
-      const token = localStorage.getItem('edj_session');
-      if (!token) {
-        // No session: show login state
-        document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== '/login');
-        return;
-      }
-      try {
-        const r = await fetch(apiBase + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
-        const u = await r.json();
-        if (u && u.sub) {
-          // Valid session: show portfolio
-          document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== '/portfolio');
-          document.querySelectorAll('.nav-item').forEach(a => a.classList.add('active'));
-        } else {
-          // Invalid session: clear and show login
-          localStorage.removeItem('edj_session');
-          document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== '/login');
-        }
-      } catch (error) {
-        localStorage.removeItem('edj_session');
-        document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== '/login');
+  function markActive() {
+    try {
+      localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
+    } catch (error) {}
+  }
+
+  // Inactivity across reloads and visits. A tab that was closed for longer
+  // than the window starts signed out.
+  let token = null;
+  try { token = localStorage.getItem(SESSION_KEY); } catch (error) {}
+  let lastActive = 0;
+  try { lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0); } catch (error) {}
+  if (token && lastActive && Date.now() - lastActive > SESSION_TIMEOUT_MS) {
+    clearSession();
+    token = null;
+  }
+  if (token) markActive();
+
+  // Throttle writes so mousemove does not hammer localStorage.
+  let lastWrite = Date.now();
+  const onActivity = () => {
+    const now = Date.now();
+    if (now - lastWrite < 15000) return;
+    lastWrite = now;
+    markActive();
+    if (localStorage.getItem(SESSION_KEY)) resetIdleTimer();
+  };
+  ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach((event) => {
+    document.addEventListener(event, onActivity, { passive: true });
+  });
+
+  // In-page idle timer. When it fires, the session is cleared and an app page
+  // moves to login. The landing page just updates its own state.
+  let idleTimer = null;
+  function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      clearSession();
+      token = null;
+      if (isAppPage) location.href = '/login';
+    }, SESSION_TIMEOUT_MS);
+  }
+  if (token) resetIdleTimer();
+
+  if (isAppPage) {
+    // The app page owns its own section routing. Only enforce the timeout.
+    if (!token) location.href = '/login';
+    const verifiedApp = token
+      ? fetch(apiBase + '/api/me', { headers: { Authorization: 'Bearer ' + token } })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null);
+    verifiedApp.then((user) => {
+      if (!user || !user.sub) {
+        clearSession();
+        location.href = '/login';
       }
     });
   }
 
-  // Session timeout manager: clear session after minutes of inactivity
-  function startSessionTimeout() {
-    let timeoutId = null;
-    let lastActivity = Date.now();
-    
-    function checkTimeout() {
-      const elapsed = (Date.now() - lastActivity) / 60000; // minutes
-      if (elapsed >= SESSION_TIMEOUT_MINUTES) {
-        // Session timed out: clear and redirect to login
-        localStorage.removeItem('edj_session');
-        localStorage.removeItem('edj_name');
-        // Show login view
-        document.querySelectorAll('[data-view]').forEach(s => s.hidden = s.dataset.view !== '/login');
-      }
+  const verified = !isAppPage && token
+    ? fetch(apiBase + '/api/me', { headers: { Authorization: 'Bearer ' + token } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)
+    : Promise.resolve(null);
+
+  // Landing page: one Get started path. It checks the session, then goes to
+  // the app or to login. No Dashboard or Open app duplicates.
+  async function start() {
+    const current = localStorage.getItem(SESSION_KEY);
+    if (!current) {
+      location.href = '/login';
+      return;
     }
-    
-    function onActivity() {
-      lastActivity = Date.now();
-      // Restart the timeout check
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(checkTimeout, 20000); // check every 20 seconds
+    const user = await verified;
+    if (user && user.sub) {
+      markActive();
+      location.href = '/portfolio';
+      return;
     }
-    
-    // Listen for user activity events
-    ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(event => {
-      document.addEventListener(event, onActivity, { passive: true });
-    });
-    
-    // Initial check
-    checkTimeout();
-    
-    return () => {
-      // Cleanup function to remove event listeners
-      ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(event => {
-        document.removeEventListener(event, onActivity, { passive: true });
-      });
-      clearTimeout(timeoutId);
-    };
+    clearSession();
+    location.href = '/login';
   }
 
-  // Initialize session timeout when page loads
-  const cleanupTimeout = startSessionTimeout();
+  if (!isAppPage) {
+    const getStartedLinks = Array.from(document.querySelectorAll('a[href="/signup"], a.btn-nav'))
+      .filter((a) => /get started/i.test(a.textContent || ''));
+    for (const link of getStartedLinks) {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        start();
+      });
+    }
 
-  // Nav: transparent over the hero at the top, compact glossy island after scrolling.
-  // It returns to the transparent state only when the page is back at the top.
+    // If a valid session exists, the nav should not offer "Log in".
+    if (token) {
+      verified.then((user) => {
+        if (!user || !user.sub) return;
+        const login = document.querySelector('.nav-login');
+        if (!login) return;
+        login.textContent = 'Log out';
+        login.setAttribute('href', '#');
+        login.addEventListener('click', (event) => {
+          event.preventDefault();
+          clearSession();
+          location.href = '/';
+        });
+      });
+    }
+  }
+
+  // Nav: transparent over the hero at the top, compact island after scrolling.
   const nav = document.getElementById('nav');
-  if (nav) {
+  if (nav && !reduce) {
     let ticking = false;
     const updateNav = () => {
       nav.classList.toggle('island', window.scrollY > 24);

@@ -3,12 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild index.js --bundle --format=esm --outfile=../web/static/vendor/wizardconnect.js --minify"
+    "build": "esbuild crypto.js --bundle --format=esm --outfile=../web/static/vendor/bch.js --minify"
   },
   "dependencies": {
-    "@wizardconnect/core": "latest",
-    "@wizardconnect/dapp": "latest",
-    "qrcode": "^1.5.4"
+    "@bitauth/libauth": "^3.1.0-next.8"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

@@ -9,11 +9,12 @@ import (
 )
 
 type User struct {
-	Sub       string     `json:"sub"`
-	Email     string     `json:"email"`
-	Name      string     `json:"name"`
-	Status    string     `json:"status,omitempty"`
-	DeletedAt *time.Time `json:"deletedAt,omitempty"`
+	Sub           string     `json:"sub"`
+	Email         string     `json:"email"`
+	Name          string     `json:"name"`
+	WalletAddress string     `json:"walletAddress,omitempty"`
+	Status        string     `json:"status,omitempty"`
+	DeletedAt     *time.Time `json:"deletedAt,omitempty"`
 }
 
 func (u *User) Active() bool {
@@ -29,17 +30,19 @@ type Notification struct {
 }
 
 type Memory struct {
-	mu            sync.RWMutex
-	path          string
-	signerKey     string
-	links         map[string]*core.Link
-	runs          map[string]*core.PayrollRun
-	privateRuns   map[string]*core.PrivatePayroll
-	proofs        map[string]*core.DisclosureProof
-	users         map[string]*User
-	passwords     map[string]string
-	sessions      map[string]string
-	notifications []Notification
+	mu              sync.RWMutex
+	path            string
+	signerKey       string
+	links           map[string]*core.Link
+	runs            map[string]*core.PayrollRun
+	privateRuns     map[string]*core.PrivatePayroll
+	proofs          map[string]*core.DisclosureProof
+	users           map[string]*User
+	passwords       map[string]string
+	sessions        map[string]string
+	sessionSeen     map[string]time.Time
+	lastSessionSave time.Time
+	notifications   []Notification
 }
 
 func New() *Memory {
@@ -51,6 +54,7 @@ func New() *Memory {
 		users:       map[string]*User{},
 		passwords:   map[string]string{},
 		sessions:    map[string]string{},
+		sessionSeen: map[string]time.Time{},
 		notifications: []Notification{
 			{ID: "N_1", Title: "Welcome to pagor", Body: "Your private receiving address is ready in Wallet settings.", CreatedAt: time.Now().UTC(), Read: false},
 			{ID: "N_2", Title: "BLAZE 2026", Body: "Submissions close 22 November, 14:00 UTC. Ship early and post your demo.", CreatedAt: time.Now().UTC(), Read: false},
@@ -147,7 +151,10 @@ func (m *Memory) Proofs() []*core.DisclosureProof {
 func (m *Memory) UpsertUser(u *User) (*User, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	_, exists := m.users[u.Sub]
+	existing, exists := m.users[u.Sub]
+	if exists && u.WalletAddress == "" {
+		u.WalletAddress = existing.WalletAddress
+	}
 	m.users[u.Sub] = u
 	m.saveLocked()
 	return u, !exists
@@ -199,20 +206,37 @@ func (m *Memory) PutSession(token, sub string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.sessions[token] = sub
+	m.sessionSeen[token] = time.Now().UTC()
 	m.saveLocked()
 }
 
 func (m *Memory) Session(token string) (string, bool) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	s, ok := m.sessions[token]
-	return s, ok
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	sub, ok := m.sessions[token]
+	if !ok {
+		return "", false
+	}
+	seen, hasSeen := m.sessionSeen[token]
+	if hasSeen && time.Since(seen) > SessionTTL {
+		delete(m.sessions, token)
+		delete(m.sessionSeen, token)
+		m.saveLocked()
+		return "", false
+	}
+	m.sessionSeen[token] = time.Now().UTC()
+	if time.Since(m.lastSessionSave) > 5*time.Minute {
+		m.lastSessionSave = time.Now().UTC()
+		m.saveLocked()
+	}
+	return sub, true
 }
 
 func (m *Memory) DeleteSession(token string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.sessions, token)
+	delete(m.sessionSeen, token)
 	m.saveLocked()
 }
 
@@ -232,6 +256,7 @@ func (m *Memory) DeleteSessionsForSub(sub string) {
 	for token, owner := range m.sessions {
 		if owner == sub {
 			delete(m.sessions, token)
+			delete(m.sessionSeen, token)
 		}
 	}
 	_ = m.saveLocked()

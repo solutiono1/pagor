@@ -55,17 +55,21 @@ create table if not exists public.users (
   email text not null,
   name text not null,
   password_hash text,
+  wallet_address text,
   status text not null default 'active',
   deleted_at timestamptz
 );
+alter table public.users add column if not exists wallet_address text;
 
 create index if not exists users_email_idx on public.users (email);
 create unique index if not exists users_email_password_unique on public.users (lower(email)) where password_hash is not null;
 
 create table if not exists public.sessions (
   token text primary key,
-  sub text not null
+  sub text not null,
+  last_seen timestamptz not null default now()
 );
+alter table public.sessions add column if not exists last_seen timestamptz not null default now();
 
 create table if not exists public.notifications (
   id text primary key,

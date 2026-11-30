@@ -34,7 +34,7 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 | API | Go server on Railway, service `pagor-api`, at `https://api.usepagor.xyz`. |
 | Frontend | Cloudflare Pages serves the current build. |
 | Database | Supabase PostgreSQL in production. Local JSON file for development only. |
-| Signing | Local Ed25519 or an external KMS/HSM endpoint. In-app wallet signing is gated by `EDJ_SIGNER_ENABLED = false` until chipnet verification. |
+| Signing | BCH keys are created on the device or imported, then sign locally after review. Proof signing uses local Ed25519 or an external KMS/HSM endpoint. `PAGOR_SIGNER_ENABLED` gates future browser-wallet signing. |
 | Mainnet payment | Not yet performed through the app. |
 | Audit | Not yet performed. |
 
@@ -51,7 +51,7 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 ### Payments
 
 - Private links with a fresh `m/0/index` P2PKH address per link when `EDJ_XPUB` is configured. A link never reuses an address. Without an xpub the operator-configured address is used.
-- Review-first signer: select inputs, estimate the fee, handle change and dust, build the transaction, ask the connected WizardConnect wallet to sign with `broadcast: false`, then require a separate explicit broadcast action.
+- Review-first signer: select inputs, estimate the fee, handle change and dust, build the transaction, sign locally with the device wallet after review, then require a separate explicit broadcast action.
 - `bitcoincash:` URI fallback when in-app signing is off or the wallet cannot connect.
 - Electrum client for UTXO reads and broadcast.
 
@@ -130,7 +130,7 @@ Open `http://localhost:8080`.
 | `EDJ_TOKEN_XPUB` | none | Token-aware mainnet xpub |
 | `EDJ_FEE_RATE` | `1` | Satoshis per virtual byte for review |
 | `EDJ_ELECTRUM_HOST` | none | Electrum host and port for UTXO reads and broadcast |
-| `EDJ_SIGNER_ENABLED` | `false` | In-app signing gate. Keep false until chipnet verification |
+| `PAGOR_SIGNER_ENABLED` | `false` | Future browser-wallet signing gate. Device wallets and imported keys sign locally after review. |
 | `EDJ_KMS_SIGN_URL` | none | Remote proof signer endpoint. Disables local signing key generation |
 | `EDJ_KMS_TOKEN` | none | Bearer token for the KMS endpoint |
 | `EDJ_PUBLIC_ORIGIN` | `*` | Allowed CORS origin for the deployed API |

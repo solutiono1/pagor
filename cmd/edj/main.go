@@ -86,6 +86,7 @@ func main() {
 	mux.HandleFunc("POST /api/account/delete", s.RequireUser(s.ScheduleDelete))
 	mux.HandleFunc("POST /api/account/restore", s.RestoreAccount)
 	mux.HandleFunc("GET /api/portfolio", s.RequireUser(s.Portfolio))
+	mux.HandleFunc("POST /api/wallet/link", s.RequireUser(s.LinkWallet))
 	mux.HandleFunc("GET /api/wallet/utxos", s.WalletUtxos)
 	mux.HandleFunc("POST /api/wallet/broadcast", s.WalletBroadcast)
 	mux.HandleFunc("POST /api/logout", s.Logout)
@@ -127,6 +128,7 @@ func main() {
 	mux.HandleFunc("GET /privacy", serve("legal.html"))
 	mux.HandleFunc("GET /delete", serve("legal.html"))
 	mux.HandleFunc("GET /docs", serve("docs.html"))
+	mux.HandleFunc("GET /transparency", serve("transparency.html"))
 	mux.HandleFunc("GET /faq", serve("index.html"))
 	mux.HandleFunc("GET /support", serve("index.html"))
 

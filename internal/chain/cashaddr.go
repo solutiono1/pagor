@@ -1,6 +1,9 @@
 package chain
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 const cashCharset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 
@@ -86,4 +89,30 @@ func EncodeCashaddrForNetwork(hash20 [20]byte, prefix string, tokenAware bool) (
 		addr += string(cashCharset[v])
 	}
 	return addr, nil
+}
+
+// ValidCashaddr checks the network prefix, character set, and checksum of a
+// standard CashAddress. It does not require the address to be P2PKH.
+func ValidCashaddr(address string) bool {
+	parts := strings.SplitN(strings.TrimSpace(address), ":", 2)
+	if len(parts) != 2 {
+		return false
+	}
+	prefix, payload := parts[0], parts[1]
+	if prefix != "bitcoincash" && prefix != "bchtest" {
+		return false
+	}
+	if len(payload) < 8 {
+		return false
+	}
+	values := make([]byte, len(payload))
+	for i := 0; i < len(payload); i++ {
+		index := strings.IndexByte(cashCharset, payload[i])
+		if index < 0 {
+			return false
+		}
+		values[i] = byte(index)
+	}
+	expanded := append(prefixExpand(prefix), values...)
+	return polymod(expanded) == 1
 }

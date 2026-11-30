@@ -58,36 +58,35 @@ export class BchAdapter extends PagorWalletAdapter {
     return true;
   }
 
-  get wallet() {
-    if (typeof window === 'undefined' || !window.PagorWallet) {
-      throw new Error('BCH wallet module is not loaded');
-    }
-    return window.PagorWallet;
+  get imported() {
+    return Boolean(typeof window !== 'undefined' && window.PagorKeyWallet && window.PagorKeyWallet.connected);
   }
 
   async connect() {
-    return this.wallet.connect();
+    if (this.imported) {
+      return { address: window.PagorKeyWallet.address, imported: true };
+    }
+    throw new Error('Unlock your Pagor wallet or import a key on the Wallet page.');
   }
 
   async restore() {
-    if (!this.wallet.restore) return false;
-    return this.wallet.restore();
+    return this.imported;
   }
 
   async disconnect() {
-    return this.wallet.disconnect();
+    if (this.imported) window.PagorKeyWallet.forget();
   }
 
   get address() {
-    try { return this.wallet.address; } catch (error) { return null; }
+    return this.imported ? window.PagorKeyWallet.address : null;
   }
 
   get connected() {
-    try { return this.wallet.connected; } catch (error) { return false; }
+    return this.imported;
   }
 
   async getUtxos() {
-    if (!this.address) throw new Error('Connect a wallet first');
+    if (!this.address) throw new Error('Unlock your Pagor wallet first');
     const res = await fetch(API() + '/api/wallet/utxos?address=' + encodeURIComponent(this.address));
     if (!res.ok) throw new Error('Could not load wallet UTXOs');
     const data = await res.json();

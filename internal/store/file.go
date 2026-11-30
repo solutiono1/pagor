@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"edj.cash/edj/internal/core"
 )
@@ -19,6 +20,7 @@ type snapshot struct {
 	Users         map[string]*User                 `json:"users"`
 	Passwords     map[string]string                `json:"passwords"`
 	Sessions      map[string]string                `json:"sessions"`
+	SessionSeen   map[string]time.Time             `json:"sessionSeen,omitempty"`
 	Notifications []Notification                   `json:"notifications"`
 	SignerKey     string                           `json:"signerKey"`
 }
@@ -66,6 +68,9 @@ func newPersistent(path string, withSigner bool) (*Memory, *core.Signer, error) 
 		if snap.Sessions != nil {
 			m.sessions = snap.Sessions
 		}
+		if snap.SessionSeen != nil {
+			m.sessionSeen = snap.SessionSeen
+		}
 		if snap.Notifications != nil {
 			m.notifications = snap.Notifications
 		}
@@ -107,6 +112,7 @@ func (m *Memory) saveLocked() error {
 		Users:         m.users,
 		Passwords:     m.passwords,
 		Sessions:      m.sessions,
+		SessionSeen:   m.sessionSeen,
 		Notifications: m.notifications,
 		SignerKey:     m.signerKey,
 	}

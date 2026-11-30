@@ -13,34 +13,79 @@
  <div class="onboard-card" id="card">
   <h3 id="card-title">What's your name?</h3><p class="hint" id="card-hint">The name people see when you pay them or they pay you.</p>
   <div id="step1"><label class="field"><span>Display name</span><input id="name" maxlength="60" placeholder="Your name"></label><button class="btn btn-black" id="next1" style="width:100%">Continue</button></div>
-  <div id="step2" hidden><label class="field"><span>Wallet passphrase</span><input id="pass" type="password" minlength="8" placeholder="At least 8 characters"></label><p class="hint">Used with your Google identity to derive your signing key on this device. pagor never receives it. You'll need it on another device.</p><button class="btn btn-black" id="next2" style="width:100%">Create my wallet</button></div>
-  <div id="step3" hidden><div class="checklist"><div><span>Google identity</span><b id="c-email">-</b></div><div><span>Display name</span><b id="c-name">-</b></div><div><span>Local signing key</span><b>Ready ✓</b></div></div><button class="btn btn-black" id="done" style="width:100%;margin-top:20px">Go to Portfolio</button></div>
+  <div id="step2" hidden><label class="field"><span>Wallet passphrase</span><input id="pass" type="password" minlength="10" placeholder="At least 10 characters"></label><p class="hint">Your BCH key is generated on this device and encrypted with this passphrase. pagor never receives the key or the passphrase. If you lose the passphrase and the backup, the funds are lost.</p><button class="btn btn-black" id="next2" style="width:100%">Create my wallet</button></div>
+  <div id="step3" hidden><div class="checklist"><div><span>Account</span><b id="c-email">-</b></div><div><span>Display name</span><b id="c-name">-</b></div><div><span>Wallet address</span><b id="c-wallet" style="word-break:break-all">-</b></div></div><div id="backup-box" hidden style="margin-top:16px"><p class="hint" style="margin-bottom:8px"><b>Back up your key now.</b> This is the only time pagor shows it. Store it offline. Anyone with it controls the funds.</p><textarea id="backup-wif" readonly style="width:100%;height:72px;font:12px 'JetBrains Mono',monospace;padding:10px;border:1px solid var(--hair);border-radius:10px;background:var(--surface)"></textarea><button class="btn btn-line btn-sm" id="copy-wif" type="button" style="margin-top:8px">Copy backup</button></div><button class="btn btn-black" id="done" style="width:100%;margin-top:20px">Go to Portfolio</button></div>
  </div>
 </main>
-<script>
+<script type="module">
 const API=window.EDJ_API_BASE||'';
 const token=localStorage.getItem('edj_session');
 if(!token){location.href='/login';}
+const H={Authorization:'Bearer '+token,'Content-Type':'application/json'};
 let me={};
-fetch(API+'/api/me',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json()).then(d=>{if(d.sub){me=d;document.getElementById('name').value=d.name||'';}else location.href='/login';});
+const { hasWallet, storedAddress, create } = await import('/static/wallet-kit.js');
+
+function showStep3(address, wif) {
+  document.getElementById('step-label').textContent='Step 3 of 3';
+  document.getElementById('title').textContent='Your account is ready.';
+  document.getElementById('subtitle').textContent='Private payments, payroll and proofs - from any device.';
+  document.getElementById('card-title').textContent="You're all set";
+  document.getElementById('card-hint').textContent=wif ? 'Back up the key below before you continue.' : 'Your wallet is already on this device.';
+  document.getElementById('c-email').textContent=me.email||'-';
+  document.getElementById('c-name').textContent=me.name||'-';
+  document.getElementById('c-wallet').textContent=address;
+  document.getElementById('step1').hidden=true;
+  document.getElementById('step2').hidden=true;
+  document.getElementById('step3').hidden=false;
+  if (wif) {
+    document.getElementById('backup-wif').value=wif;
+    document.getElementById('backup-box').hidden=false;
+  }
+}
+
+fetch(API+'/api/me',{headers:H}).then(r=>r.json()).then(d=>{
+  if(!d.sub){location.href='/login';return;}
+  me=d;
+  document.getElementById('name').value=d.name||'';
+  if(hasWallet()){
+    const address=storedAddress();
+    fetch(API+'/api/wallet/link',{method:'POST',headers:H,body:JSON.stringify({address})}).catch(()=>{});
+    showStep3(address, null);
+  }
+}).catch(()=>{location.href='/login';});
+
 document.getElementById('next1').onclick=()=>{
- const n=document.getElementById('name').value.trim();if(!n)return;
- me.name=n;
- document.getElementById('step-label').textContent='Step 2 of 3';document.getElementById('title').textContent='Create your wallet';document.getElementById('subtitle').textContent='Your key is derived on this device. No seed phrase.';
- document.getElementById('card-title').textContent='Choose a wallet passphrase';document.getElementById('card-hint').textContent='This plus your Google identity derives your key. Keep it safe.';
- document.getElementById('step1').hidden=true;document.getElementById('step2').hidden=false;
+  const n=document.getElementById('name').value.trim();if(!n)return;
+  me.name=n;
+  document.getElementById('step-label').textContent='Step 2 of 3';
+  document.getElementById('title').textContent='Create your wallet';
+  document.getElementById('subtitle').textContent='Your key is generated on this device. No seed phrase.';
+  document.getElementById('card-title').textContent='Choose a wallet passphrase';
+  document.getElementById('card-hint').textContent='This encrypts your key on this device. pagor never sees it.';
+  document.getElementById('step1').hidden=true;
+  document.getElementById('step2').hidden=false;
 };
+
 document.getElementById('next2').onclick=async()=>{
- const p=document.getElementById('pass').value;if(p.length<8)return;
- const enc=new TextEncoder().encode(me.sub+'|'+p);
- const base=await crypto.subtle.importKey('raw',enc,'PBKDF2',false,['deriveBits']);
- const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('pagor-v1'),iterations:150000,hash:'SHA-256'},base,256);
- localStorage.setItem('edj_key_fp',Array.from(new Uint8Array(bits)).slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join(''));
- localStorage.setItem('edj_name',me.name);
- document.getElementById('step-label').textContent='Step 3 of 3';document.getElementById('title').textContent='Your account is ready.';document.getElementById('subtitle').textContent='Private payments, payroll and proofs - from any device.';
- document.getElementById('card-title').textContent="You're all set";document.getElementById('card-hint').textContent='You can change your name later in Settings.';
- document.getElementById('c-email').textContent=me.email;document.getElementById('c-name').textContent=me.name;
- document.getElementById('step2').hidden=true;document.getElementById('step3').hidden=false;
+  const p=document.getElementById('pass').value;
+  if(p.length<10){document.getElementById('card-hint').textContent='Use at least 10 characters.';return;}
+  const button=document.getElementById('next2');button.disabled=true;
+  try {
+    const result=await create(p);
+    await fetch(API+'/api/wallet/link',{method:'POST',headers:H,body:JSON.stringify({address:result.address})});
+    localStorage.setItem('edj_name',me.name);
+    showStep3(result.address, result.wif);
+  } catch (error) {
+    document.getElementById('card-hint').textContent=error?.message||'Could not create the wallet.';
+  } finally {
+    button.disabled=false;
+  }
+};
+
+document.getElementById('copy-wif').onclick=()=>{
+  navigator.clipboard.writeText(document.getElementById('backup-wif').value).then(()=>{
+    const b=document.getElementById('copy-wif');b.textContent='Copied';setTimeout(()=>b.textContent='Copy backup',1500);
+  });
 };
 document.getElementById('done').onclick=()=>location.href='/portfolio';
 </script>

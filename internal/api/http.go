@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 
 	"edj.cash/edj/internal/chain"
 	"edj.cash/edj/internal/core"
@@ -339,6 +340,29 @@ func (s *Server) WalletUtxos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, utxos)
+}
+
+func (s *Server) LinkWallet(w http.ResponseWriter, r *http.Request) {
+	u, _, ok := s.userFromRequest(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
+	var req struct {
+		Address string `json:"address"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		fail(w, http.StatusBadRequest, "Invalid request.")
+		return
+	}
+	address := strings.TrimSpace(req.Address)
+	if !chain.ValidCashaddr(address) {
+		fail(w, http.StatusBadRequest, "Enter a valid Bitcoin Cash address.")
+		return
+	}
+	u.WalletAddress = address
+	s.Store.UpdateUser(u)
+	writeJSON(w, http.StatusOK, map[string]string{"address": address})
 }
 
 func (s *Server) WalletBroadcast(w http.ResponseWriter, r *http.Request) {

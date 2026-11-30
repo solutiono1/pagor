@@ -1,5 +1,6 @@
-import { initiateDappRelay } from '@wizardconnect/core';
-import { DappConnectionManager, loadSession } from '@wizardconnect/dapp';
+// BCH primitives used by the browser and by tests. WizardConnect is not part
+// of the Pagor wallet path. Pagor creates or imports a key on the device.
+
 import {
   hash160,
   encodeCashAddress,
@@ -22,24 +23,17 @@ import {
   encodeTransactionOutput,
   encodeTransactionOutpoints,
   encodeTransactionInputSequenceNumbersForSigning,
+  encodeTransactionOutputsForSigning,
   flattenBinArray
 } from '@bitauth/libauth';
-import QRCode from 'qrcode';
+import { decodeWif, addressFromPublicKey, addressFromWif, signP2pkhTransaction } from './p2pkh.js';
 
 function pubkeyToCashAddress(pubkey, prefix = 'bitcoincash') {
   return encodeCashAddress({ prefix, type: 'p2pkh', payload: hash160(pubkey) }).address;
 }
 
-async function renderQR(uri) {
-  return await QRCode.toDataURL(uri, { margin: 1, width: 320, errorCorrectionLevel: 'M' });
-}
-
 export {
-  initiateDappRelay,
-  DappConnectionManager,
-  loadSession,
   pubkeyToCashAddress,
-  renderQR,
   cashAddressToLockingBytecode,
   lockingBytecodeToCashAddress,
   encodeTransaction,
@@ -60,5 +54,10 @@ export {
   encodeTransactionOutput,
   encodeTransactionOutpoints,
   encodeTransactionInputSequenceNumbersForSigning,
-  flattenBinArray
+  encodeTransactionOutputsForSigning,
+  flattenBinArray,
+  decodeWif,
+  addressFromPublicKey,
+  addressFromWif,
+  signP2pkhTransaction
 };
