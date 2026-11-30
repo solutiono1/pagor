@@ -211,6 +211,41 @@
     }
   }
 
+  // Scroll story: reveal Send, Pay teams, Prove, Settle one after another.
+  const story = document.getElementById('story');
+  if (story) {
+    const lines = Array.from(story.querySelectorAll('.story-line'));
+    const counted = new WeakSet();
+    const countUp = (line) => {
+      if (counted.has(line)) return;
+      counted.add(line);
+      for (const el of line.querySelectorAll('[data-count]')) {
+        const target = Number(el.dataset.count) || 0;
+        const start = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - start) / 700);
+          el.textContent = String(Math.round(target * p));
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    };
+    const updateStory = () => {
+      const total = Math.max(1, story.offsetHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -story.getBoundingClientRect().top / total));
+      const index = Math.min(lines.length - 1, Math.floor(progress * lines.length));
+      lines.forEach((line, i) => {
+        const revealed = i <= index;
+        line.classList.toggle('revealed', revealed);
+        line.classList.toggle('current', i === index);
+        if (revealed) countUp(line);
+      });
+    };
+    window.addEventListener('scroll', updateStory, { passive: true });
+    window.addEventListener('resize', updateStory);
+    updateStory();
+  }
+
   // Nav: transparent over the hero at the top, compact island after scrolling.
   const nav = document.getElementById('nav');
   if (nav && !reduce) {
@@ -250,74 +285,4 @@
     });
   }
 
-  // Cloud iOS simulator. If config supplies an embed URL, show the live
-  // iframe. Otherwise keep the honest fallback card.
-  const embed = document.getElementById('ios-embed');
-  const embedFrame = document.getElementById('ios-embed-iframe');
-  const preview = document.getElementById('ios-preview-card');
-  const embedUrl = window.PAGOR_IOS_EMBED_URL || '';
-  const appUrl = window.PAGOR_IOS_APP_URL || '';
-  const previewLink = document.getElementById('ios-preview-link');
-  if (previewLink && appUrl) previewLink.href = appUrl;
-  if (embed && embedFrame) {
-    if (embedUrl) {
-      embed.hidden = false;
-      if (preview) preview.hidden = true;
-      embedFrame.src = embedUrl;
-
-      // Revyl embeds start on demand. When autostart is on, send the start
-      // command once the frame is loaded and the simulator is visible.
-      let frameReady = false;
-      let embedVisible = false;
-      let embedStarted = false;
-      let startAttempts = 0;
-      const autoStart = window.PAGOR_IOS_AUTOSTART === true && embedUrl.includes('app.revyl.ai');
-      const startEmbed = () => {
-        if (!autoStart || embedStarted || !frameReady || !embedVisible) return;
-        if (!embedFrame.contentWindow) return;
-        embedFrame.contentWindow.postMessage({ type: 'revyl-embed-start' }, '*');
-        startAttempts += 1;
-        if (startAttempts < 6) {
-          window.setTimeout(startEmbed, 900);
-        }
-      };
-      embedFrame.addEventListener('load', () => {
-        frameReady = true;
-        startEmbed();
-      });
-      window.addEventListener('message', (event) => {
-        if (event.source !== embedFrame.contentWindow) return;
-        if (event.data && event.data.type === 'revyl-embed-started') embedStarted = true;
-      });
-
-      if (reduce || !('IntersectionObserver' in window)) {
-        embed.classList.add('in');
-        embedVisible = true;
-        startEmbed();
-      } else {
-        const observer = new IntersectionObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              embedVisible = true;
-              embed.classList.add('in');
-              startEmbed();
-              observer.disconnect();
-            }
-          }
-        }, { threshold: 0.25 });
-        observer.observe(embed);
-      }
-
-      // If Revyl cannot start, show the fallback card instead of a blank frame.
-      window.addEventListener('message', (event) => {
-        if (event.source !== embedFrame.contentWindow) return;
-        if (event.data && event.data.type === 'revyl-embed-error') {
-          embed.hidden = true;
-          if (preview) preview.hidden = false;
-        }
-      });
-    } else {
-      embed.hidden = true;
-    }
-  }
 })();

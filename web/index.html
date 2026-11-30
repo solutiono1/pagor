@@ -11,7 +11,7 @@
 <meta name="twitter:image" content="https://usepagor.xyz/static/og.png"><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><script src="/static/config.js"></script><link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script></head><body class="home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav-wrap"><nav class="nav" id="nav" aria-label="Main">
- <a class="brand" href="/"><span class="brand-mark"></span>pagor</a>
+ <div class="nav-left"><a class="brand" href="/"><span class="brand-mark"></span>pagor</a>
  <div class="nav-links">
   <div class="nav-group" data-menu="product">
    <button class="nav-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="nav-panel">Product <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -20,6 +20,7 @@
    <button class="nav-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="nav-panel">Developers <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <a class="nav-support" href="/support">Support</a>
+ </div>
  </div>
  <div class="nav-panel" id="nav-panel" role="menu" aria-label="Product and developer links">
   <div class="panel-set" data-set="product" hidden>
@@ -37,20 +38,35 @@
  <div class="nav-actions"><a class="nav-login" href="/login">Log in</a><a class="btn btn-nav btn-sm" href="/signup">Get started</a></div>
 </nav></header>
 <main id="main">
-<section class="hero">
- <div class="hero-media" aria-hidden="true">
-  <video class="hero-video" autoplay muted loop playsinline preload="metadata" poster="/static/hero-poster.jpg"><source src="/static/hero.mp4" type="video/mp4"></video>
- </div>
- <div class="hero-scrim" aria-hidden="true"></div>
- <div class="wrap hero-grid">
-  <div class="hero-copy">
+<section class="hero-v2">
+ <div class="hero-v2-glow" aria-hidden="true"></div>
+ <div class="hero-v2-inner">
+  <div class="hero-v2-copy">
+   <p class="eyebrow">Private payments on Bitcoin Cash</p>
    <h1>Keep the amount<br>off the ledger.</h1>
-   <p class="sub">Private payments and payroll on Bitcoin Cash. No public amounts. No seed phrase.</p>
-   <div class="actions"><a class="btn btn-blue" href="/signup">Get started</a><a class="btn btn-ghost" href="#how">See how it works</a></div>
+   <p class="sub">Private payment links, payroll and proofs. Settlement is public. The amount is not.</p>
+   <div class="actions"><a class="btn btn-blue btn-lg" href="/signup">Launch app</a><a class="btn btn-ghost btn-lg" href="#story">See how it works</a></div>
+   <ul class="hero-points"><li>No public amounts</li><li>No seed phrase</li><li>Keys stay on your device</li></ul>
+  </div>
+  <div class="hero-v2-devices" aria-hidden="true">
+   <div class="device-laptop"><div class="device-laptop-screen"><img src="/static/shots/laptop-portfolio.png" alt=""></div><div class="device-laptop-base"></div></div>
+   <div class="device-phone"><span class="device-phone-notch"></span><img src="/static/portfolio-screen.png" alt=""></div>
+   <div class="device-tablet"><img src="/static/shots/tablet-links.png" alt=""></div>
   </div>
  </div>
 </section>
 
+<section class="story" id="story">
+ <div class="story-sticky">
+  <p class="story-kicker">A smarter way to</p>
+  <div class="story-lines">
+   <div class="story-line"><span>Send</span><small><b data-count="8">0</b> decimals, fee to the satoshi</small></div>
+   <div class="story-line"><span>Pay teams</span><small><b data-count="1">0</b> encrypted batch, amounts stay private</small></div>
+   <div class="story-line"><span>Prove</span><small><b data-count="0">0</b> public amounts, signed thresholds only</small></div>
+   <div class="story-line"><span>Settle</span><small><b data-count="3">0</b> live chains today</small></div>
+  </div>
+ </div>
+</section>
 
 <section id="how" class="section tight"><div class="wrap">
  <p class="eyebrow">How it works</p><h2 class="h2">Three steps. No public amounts.</h2><p class="sub section-sub">Create a private request, let anyone pay from any BCH wallet, then show only the proof a lender or auditor needs.</p>
@@ -85,21 +101,12 @@ const link = await pagor.createLink({ amount: 25000 })</code></pre></div>
  <div class="get-copy"><p class="eyebrow">Start private</p><h2>Get pagor.</h2><p>A private account for Bitcoin Cash. No seed phrase, no public amounts.</p><div class="actions"><a class="btn btn-blue" href="/signup">Get started</a><a class="btn btn-line" href="/login">Log in</a></div>
   <ul class="get-points"><li>Email or Google sign-in</li><li>Keys stay on your device</li><li>Signed disclosure proofs</li></ul>
  </div>
- <div class="get-visual">
-  <div class="ios-embed" id="ios-embed" hidden>
-   <div class="ios-embed-frame"><iframe id="ios-embed-iframe" title="Pagor on iPhone" loading="lazy" allow="autoplay; fullscreen; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer" style="border:0;background:transparent;color-scheme:light dark"></iframe></div>
-  </div>
-  <div class="ios-preview-card" id="ios-preview-card">
-   <p class="eyebrow">iPhone</p>
-   <h3>Pagor on iPhone.</h3>
-   <p>The live iOS simulator opens in a new tab. It runs the real Pagor dashboard in an iPhone 16 Pro.</p>
-   <a class="btn btn-blue" id="ios-preview-link" href="https://appetize.io/app/b_q7v34hjhnop6qn6fgiy3bgc3dq?device=iphone16pro&amp;autoplay=true&amp;scale=auto" target="_blank" rel="noopener">Open the iPhone preview</a>
-  </div>
+
  </div>
- </div>
- <div class="wrap faq-wrap" id="faq">
-  <div class="faq-head"><p class="eyebrow">Questions</p><h2 class="h2">The short answers.</h2><p class="sub section-sub">The details that matter before you create your first private link.</p></div>
-  <div class="faq-list">
+</section>
+<section class="faq-section" id="faq"><div class="faq-shell">
+ <div class="faq-head"><p class="eyebrow">FAQ</p><h2 class="faq-title">Frequently asked questions</h2><p class="faq-sub">Everything you need to know about using pagor.</p></div>
+ <div class="faq-list">
    <div class="faq-item">
     <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-1"><span>Is pagor anonymous?</span><span class="faq-icon" aria-hidden="true"></span></button>
     <div class="faq-a" id="faq-a-1"><div><p>No. Settlement happens on a public blockchain. pagor keeps the amount out of the public story of a payment. It is not anonymity, and we do not claim it is.</p></div></div>
@@ -122,7 +129,8 @@ const link = await pagor.createLink({ amount: 25000 })</code></pre></div>
    </div>
   </div>
  </div>
-</section>
+</div></section>
+
 
 <section class="section support-section" id="support"><div class="wrap support-grid">
  <div class="support-copy"><p class="eyebrow">Support</p><h2 class="h2">Need a hand getting set up?</h2><p class="sub section-sub">Tell us what you are building and we will help you wire the first link, payroll run or proof.</p></div>
