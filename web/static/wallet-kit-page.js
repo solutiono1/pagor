@@ -7,6 +7,7 @@ const form = document.getElementById('kit-unlock-form');
 if (form) {
   const addressEl = document.getElementById('kit-address');
   const pass = document.getElementById('kit-pass');
+  const createLink = document.getElementById('kit-create');
   const lockBtn = document.getElementById('kit-lock');
   const backupBtn = document.getElementById('kit-backup');
   const result = document.getElementById('kit-result');
@@ -14,11 +15,13 @@ if (form) {
   const render = () => {
     const address = storedAddress();
     if (!address) {
-      addressEl.textContent = 'No Pagor wallet on this device. Create one during onboarding or import a key below.';
+      addressEl.textContent = 'No Pagor wallet on this device. Create one below or import a key.';
       form.hidden = true;
+      if (createLink) createLink.hidden = false;
       return;
     }
     form.hidden = false;
+    if (createLink) createLink.hidden = true;
     const unlocked = Boolean(window.PagorKeyWallet && window.PagorKeyWallet.connected);
     addressEl.textContent = 'Address: ' + address + (unlocked ? ' (unlocked)' : ' (locked)');
     lockBtn.hidden = !unlocked;

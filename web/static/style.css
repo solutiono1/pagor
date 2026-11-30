@@ -758,3 +758,40 @@ html,body{max-width:100%;overflow-x:clip}
 /* Greeting only, no date or clock. */
 .welcome{margin-bottom:22px}
 .welcome .page-title{margin:0}
+
+/* Recent activity list on the portfolio page. */
+.activity-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--hair)}
+.activity-row:first-child{border-top:0}
+.activity-badge{font:600 10px Inter;text-transform:uppercase;letter-spacing:.06em;padding:4px 7px;border-radius:999px;background:var(--surface);color:var(--muted);flex:none}
+.activity-badge.link{background:#EAF1FF;color:#2A5CE6}
+.activity-badge.payroll{background:#E8F7EE;color:#137A3B}
+.activity-badge.proof{background:#F3ECFF;color:#6B3FD4}
+.activity-copy{display:grid;gap:2px;min-width:0;flex:1}
+.activity-copy b{font:500 13px Inter;color:var(--black)}
+.activity-copy small{font:12px Inter;color:var(--muted)}
+.activity-row time{font:11px 'JetBrains Mono',monospace;color:var(--soft);flex:none}
+@media(max-width:620px){.activity-row{flex-wrap:wrap}.activity-row time{width:100%;padding-left:52px}}
+
+/* Wallet overview */
+.wallet-top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.wallet-total{font:600 42px 'Nunito Sans',Inter,sans-serif;letter-spacing:-.04em;color:var(--black);margin:6px 0 4px}
+.wallet-actions{display:flex;gap:8px;flex-wrap:wrap}
+.wallet-assets{display:grid;gap:0;margin-top:6px}
+.asset-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--hair)}
+.asset-row:first-child{border-top:0}
+.asset-symbol{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:600 10px Inter;color:var(--black);flex:none}
+.asset-copy{display:grid;gap:2px;flex:1;min-width:0}
+.asset-copy b{font:500 14px Inter;color:var(--black)}
+.asset-copy small{font:11px Inter;color:var(--muted)}
+.asset-usd{font:500 12px 'JetBrains Mono',monospace;color:var(--black);flex:none}
+.wallet-history{display:grid}
+@media(max-width:620px){.wallet-total{font-size:34px}.wallet-actions{width:100%}}
+
+/* Ensure hidden controls stay hidden even when their class sets display. */
+[hidden]{display:none!important}
+
+.wallet-send-panel{display:grid;gap:10px;margin-top:14px;max-width:460px;padding-top:14px;border-top:1px solid var(--hair)}
+
+.wallet-top{display:grid;grid-template-columns:1fr auto;align-items:end;gap:14px 18px}
+.wallet-top #wallet-action-result,.wallet-send-panel{grid-column:1/-1;margin:0}
+@media(max-width:620px){.wallet-top{grid-template-columns:1fr}}

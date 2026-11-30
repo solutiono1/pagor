@@ -7,12 +7,22 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
+	"time"
 
 	"edj.cash/edj/internal/chain"
 	"edj.cash/edj/internal/core"
 	"edj.cash/edj/internal/store"
 )
+
+type portfolioActivity struct {
+	Type      string `json:"type"`
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	Detail    string `json:"detail"`
+	CreatedAt string `json:"createdAt,omitempty"`
+}
 
 type Server struct {
 	Chain    chain.Chain
@@ -322,25 +332,58 @@ func (s *Server) Portfolio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	links, runs, proofs := 0, 0, 0
+	recent := make([]portfolioActivity, 0, 12)
 	for _, link := range s.Store.Links() {
-		if link.OwnerSub == user.Sub {
-			links++
+		if link.OwnerSub != user.Sub {
+			continue
 		}
+		links++
+		title := link.Note
+		if title == "" {
+			title = "Private link"
+		}
+		detail := link.Status
+		if link.Token != nil {
+			detail = fmt.Sprintf("%.2f %s · %s", float64(link.Amount)/100, *link.Token, link.Status)
+		} else {
+			detail = fmt.Sprintf("%d sats · %s", link.Amount, link.Status)
+		}
+		recent = append(recent, portfolioActivity{
+			Type: "link", ID: link.ID, Title: title, Detail: detail,
+			CreatedAt: link.CreatedAt.UTC().Format(time.RFC3339),
+		})
 	}
 	for _, run := range s.Store.Runs() {
-		if run.OwnerSub == user.Sub {
-			runs++
+		if run.OwnerSub != user.Sub {
+			continue
 		}
+		runs++
+		recent = append(recent, portfolioActivity{
+			Type: "payroll", ID: run.ID, Title: "Payroll draft",
+			Detail: fmt.Sprintf("%d rows · %s", len(run.Rows), run.Status),
+		})
 	}
 	for _, proof := range s.Store.Proofs() {
-		if proof.OwnerSub == user.Sub {
-			proofs++
+		if proof.OwnerSub != user.Sub {
+			continue
 		}
+		proofs++
+		recent = append(recent, portfolioActivity{
+			Type: "proof", ID: proof.ID, Title: proof.Subject,
+			Detail: fmt.Sprintf("threshold %d", proof.Threshold),
+		})
+	}
+	sort.SliceStable(recent, func(i, j int) bool {
+		return recent[i].CreatedAt > recent[j].CreatedAt
+	})
+	if len(recent) > 12 {
+		recent = recent[:12]
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"links":       links,
 		"payrollRuns": runs,
 		"proofs":      proofs,
+		"recent":      recent,
 		"balances":    "local-only",
 	})
 }

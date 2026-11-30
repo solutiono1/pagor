@@ -74,7 +74,9 @@
       if (!user || !user.sub) {
         clearSession();
         location.href = '/login';
+        return;
       }
+      try { localStorage.setItem('pagor_known_browser', '1'); } catch (error) {}
     });
   }
 
@@ -84,9 +86,18 @@
         .catch(() => null)
     : Promise.resolve(null);
 
-  // Landing page: one Get started path. It checks the session, then goes to
-  // the app or to login. No Dashboard or Open app duplicates.
-  async function start() {
+  // Landing nav: Log in is always available. Open account appears for a
+  // browser that has signed in before, even after the session ended. A fresh
+  // browser gets Sign up instead.
+  const KNOWN_KEY = 'pagor_known_browser';
+  let knownBrowser = false;
+  try { knownBrowser = localStorage.getItem(KNOWN_KEY) === '1'; } catch (error) {}
+  const rememberBrowser = () => {
+    try { localStorage.setItem(KNOWN_KEY, '1'); } catch (error) {}
+  };
+
+  async function openAccount(event) {
+    if (event) event.preventDefault();
     const current = localStorage.getItem(SESSION_KEY);
     if (!current) {
       location.href = '/login';
@@ -95,6 +106,7 @@
     const user = await verified;
     if (user && user.sub) {
       markActive();
+      rememberBrowser();
       location.href = '/portfolio';
       return;
     }
@@ -103,29 +115,27 @@
   }
 
   if (!isAppPage) {
-    const getStartedLinks = Array.from(document.querySelectorAll('a[href="/signup"], a.btn-nav'))
-      .filter((a) => /get started/i.test(a.textContent || ''));
-    for (const link of getStartedLinks) {
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        start();
-      });
+    const login = document.querySelector('.nav-login');
+    const cta = document.querySelector('.btn-nav');
+    if (login) {
+      login.textContent = 'Log in';
+      login.setAttribute('href', '/login');
     }
-
-    // If a valid session exists, the nav should not offer "Log in".
-    if (token) {
-      verified.then((user) => {
-        if (!user || !user.sub) return;
-        const login = document.querySelector('.nav-login');
-        if (!login) return;
-        login.textContent = 'Log out';
-        login.setAttribute('href', '#');
-        login.addEventListener('click', (event) => {
-          event.preventDefault();
-          clearSession();
-          location.href = '/';
-        });
-      });
+    if (cta) {
+      if (token || knownBrowser) {
+        cta.textContent = 'Open account';
+        cta.setAttribute('href', '#');
+        cta.addEventListener('click', openAccount);
+        if (token) {
+          verified.then((user) => {
+            if (user && user.sub) rememberBrowser();
+            else clearSession();
+          });
+        }
+      } else {
+        cta.textContent = 'Sign up';
+        cta.setAttribute('href', '/signup');
+      }
     }
   }
 
