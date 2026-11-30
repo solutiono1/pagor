@@ -48,11 +48,6 @@
    <div class="actions"><a class="btn btn-blue btn-lg" href="/signup">Launch app</a><a class="btn btn-ghost btn-lg" href="#story">See how it works</a></div>
    <ul class="hero-points"><li>No public amounts</li><li>No seed phrase</li><li>Keys stay on your device</li></ul>
   </div>
-  <div class="hero-v2-devices" aria-hidden="true">
-   <div class="device-laptop"><div class="device-laptop-screen"><img src="/static/shots/laptop-portfolio.png" alt=""></div><div class="device-laptop-base"></div></div>
-   <div class="device-phone"><span class="device-phone-notch"></span><img src="/static/portfolio-screen.png" alt=""></div>
-   <div class="device-tablet"><img src="/static/shots/tablet-links.png" alt=""></div>
-  </div>
  </div>
 </section>
 
@@ -60,10 +55,10 @@
  <div class="story-sticky">
   <p class="story-kicker">A smarter way to</p>
   <div class="story-lines">
-   <div class="story-line"><span>Send</span><small><b data-count="8">0</b> decimals, fee to the satoshi</small></div>
-   <div class="story-line"><span>Pay teams</span><small><b data-count="1">0</b> encrypted batch, amounts stay private</small></div>
-   <div class="story-line"><span>Prove</span><small><b data-count="0">0</b> public amounts, signed thresholds only</small></div>
-   <div class="story-line"><span>Settle</span><small><b data-count="3">0</b> live chains today</small></div>
+   <div class="story-line"><span>Send</span></div>
+   <div class="story-line"><span>Pay teams</span></div>
+   <div class="story-line"><span>Prove</span></div>
+   <div class="story-line"><span>Settle</span></div>
   </div>
  </div>
 </section>
@@ -87,23 +82,24 @@
 </div></section>
 
 <section id="developers" class="dev-section"><div class="wrap dev-grid">
- <div><p class="eyebrow light">Build on pagor</p><h2 class="h2 light">Private payments for apps and agents</h2><p class="dev-sub">One core, exposed three ways. Start with the SDK. MCP and CLI follow on the same primitives.</p><a class="dev-link" href="/docs">Read the developer docs <span aria-hidden="true">-&gt;</span></a></div>
+ <div class="dev-intro">
+  <p class="eyebrow light">Build on pagor</p><h2 class="h2 light">Private payments for apps and agents</h2>
+  <p class="dev-sub">One core, exposed three ways. Start with the SDK. MCP and CLI follow on the same primitives.</p>
+  <a class="dev-link" href="/docs">Read the developer docs <span aria-hidden="true">-&gt;</span></a>
+  <div class="dev-devices" aria-hidden="true">
+   <div class="device-laptop"><div class="device-laptop-screen"><img src="/static/shots/laptop-portfolio.png" alt=""></div><div class="device-laptop-base"></div></div>
+   <div class="device-phone"><span class="device-phone-notch"></span><img src="/static/portfolio-screen.png" alt=""></div>
+   <div class="device-tablet"><img src="/static/shots/tablet-links.png" alt=""></div>
+  </div>
+ </div>
  <div class="dev-cards">
-  <div class="dev-card"><span class="dev-tag">Source client in v1</span><h3>SDK</h3><p>Create links, submit payroll and verify proofs from your app</p><pre><code>import { PagorClient } from '/static/sdk/pagor.js'
-const pagor = new PagorClient()
-const link = await pagor.createLink({ amount: 25000 })</code></pre></div>
-  <div class="dev-card"><span class="dev-tag">Next</span><h3>MCP</h3><p>Give an agent a scoped private payment tool with limits it cannot raise</p></div>
-  <div class="dev-card"><span class="dev-tag">Next</span><h3>CLI</h3><p>Run the same operations from a terminal with your own key</p></div>
+  <article class="dev-card"><span class="dev-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></span><div class="dev-card-copy"><h3>SDK</h3><p>Create links, submit payroll and verify proofs from your app.</p></div><pre><code>import { PagorClient } from '@pagor/sdk'</code></pre><a href="/docs">Open the docs -&gt;</a></article>
+  <article class="dev-card"><span class="dev-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7V4M15 7V4M7 7h10v4a5 5 0 0 1-10 0zM12 16v4"/></svg></span><div class="dev-card-copy"><h3>MCP</h3><p>Give an agent a scoped payment tool it cannot raise.</p></div><pre><code>PAGOR_API_KEY=... node mcp/server.mjs</code></pre><a href="/docs">Open the docs -&gt;</a></article>
+  <article class="dev-card"><span class="dev-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span><div class="dev-card-copy"><h3>CLI <em>Next</em></h3><p>Run the same operations from a terminal with your own key.</p></div><pre><code>npx @pagor/cli</code></pre><a href="/docs">Open the docs -&gt;</a></article>
  </div>
 </div></section>
 
-<section class="get-pagor" id="get"><div class="wrap get-grid">
- <div class="get-copy"><p class="eyebrow">Start private</p><h2>Get pagor.</h2><p>A private account for Bitcoin Cash. No seed phrase, no public amounts.</p><div class="actions"><a class="btn btn-blue" href="/signup">Get started</a><a class="btn btn-line" href="/login">Log in</a></div>
-  <ul class="get-points"><li>Email or Google sign-in</li><li>Keys stay on your device</li><li>Signed disclosure proofs</li></ul>
- </div>
 
- </div>
-</section>
 <section class="faq-section" id="faq"><div class="faq-shell">
  <div class="faq-head"><p class="eyebrow">FAQ</p><h2 class="faq-title">Frequently asked questions</h2><p class="faq-sub">Everything you need to know about using pagor.</p></div>
  <div class="faq-list">
@@ -134,7 +130,7 @@ const link = await pagor.createLink({ amount: 25000 })</code></pre></div>
 
 <section class="section support-section" id="support"><div class="wrap support-grid">
  <div class="support-copy"><p class="eyebrow">Support</p><h2 class="h2">Need a hand getting set up?</h2><p class="sub section-sub">Tell us what you are building and we will help you wire the first link, payroll run or proof.</p></div>
- <div class="support-card"><p class="support-k">Contact support</p><h3>Reach a human at pagor.</h3><p>Email us from the Google address you use with pagor and include the steps you took, plus any link or proof ID.</p><a class="btn btn-blue" href="mailto:hello@usepagor.xyz?subject=pagor%20support%20request">Email support</a><p class="support-note">Reply time depends on the small team running the prototype. No ticket system, no chatbot.</p></div>
+ <div class="support-card"><p class="support-k">Contact support</p><h3>Reach a human at pagor.</h3><p>Email us from the Google address you use with pagor and include the steps you took, plus any link or proof ID.</p><a class="btn btn-blue" href="mailto:hello@usepagor.xyz?subject=Pagor%20support%20request">Email support</a><p class="support-note">Or copy <button class="email-copy" id="copy-support-email" type="button">hello@usepagor.xyz</button></p><p class="support-note">Reply time depends on the small team running the prototype. No ticket system, no chatbot.</p></div>
 </div></section>
 </main>
 <footer class="footer"><div class="wrap">

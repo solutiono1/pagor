@@ -211,6 +211,22 @@
     }
   }
 
+  // Copy the support email when the address button is clicked.
+  const copySupport = document.getElementById('copy-support-email');
+  if (copySupport) {
+    copySupport.addEventListener('click', () => {
+      const text = 'hello@usepagor.xyz';
+      const done = () => {
+        const original = copySupport.textContent;
+        copySupport.textContent = 'Copied';
+        window.setTimeout(() => { copySupport.textContent = original; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {});
+      }
+    });
+  }
+
   // Scroll story: reveal Send, Pay teams, Prove, Settle one after another.
   const story = document.getElementById('story');
   if (story) {
