@@ -86,17 +86,40 @@ const link = await pagor.createLink({ amount: 25000 })</code></pre></div>
   <ul class="get-points"><li>Email or Google sign-in</li><li>Keys stay on your device</li><li>Signed disclosure proofs</li></ul>
  </div>
  <div class="get-visual">
-  <div class="get-phone"><img class="get-phone-screen" src="/static/portfolio-screen.png" alt="The pagor portfolio screen on a phone"></div>
+  <div class="ios-embed" id="ios-embed" hidden>
+   <div class="ios-embed-frame"><iframe id="ios-embed-iframe" title="Pagor on iPhone" loading="lazy" allow="autoplay; fullscreen; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+  </div>
+  <div class="ios-preview-card" id="ios-preview-card">
+   <p class="eyebrow">iPhone</p>
+   <h3>Pagor on iPhone.</h3>
+   <p>The live iOS simulator is not connected in this build. The web dashboard already works on any phone.</p>
+   <a class="btn btn-blue" href="/portfolio">Open the dashboard</a>
+  </div>
  </div>
  </div>
  <div class="wrap faq-wrap" id="faq">
   <div class="faq-head"><p class="eyebrow">Questions</p><h2 class="h2">The short answers.</h2><p class="sub section-sub">The details that matter before you create your first private link.</p></div>
   <div class="faq-list">
-   <details class="faq-item" open><summary>Is pagor anonymous?<span aria-hidden="true"></span></summary><p>No. Settlement happens on a public blockchain. pagor keeps the amount out of the public story of a payment. It is not anonymity, and we do not claim it is.</p></details>
-   <details class="faq-item"><summary>Do I need a seed phrase?<span aria-hidden="true"></span></summary><p>No. You sign in with email or Google and choose a wallet passphrase. The two are combined on your device to derive your local signing key. Save the passphrase. You need it on another device.</p></details>
-   <details class="faq-item"><summary>Can anyone pay a private link?<span aria-hidden="true"></span></summary><p>Yes. Anyone with the link and a Bitcoin Cash wallet can pay it. The link carries the amount to the payer, but the amount is not published by pagor.</p></details>
-   <details class="faq-item"><summary>What is a disclosure proof?<span aria-hidden="true"></span></summary><p>A signed statement with a named reader, a threshold and an expiry. It shows that an account meets a threshold without revealing the balance. It is not a zero-knowledge proof.</p></details>
-   <details class="faq-item"><summary>Where is my data stored?<span aria-hidden="true"></span></summary><p>During the prototype, links, payroll drafts and proofs are kept in memory on the server and reset on restart. Your session token and key fingerprint stay in this browser.</p></details>
+   <div class="faq-item">
+    <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-1"><span>Is pagor anonymous?</span><span class="faq-icon" aria-hidden="true"></span></button>
+    <div class="faq-a" id="faq-a-1"><div><p>No. Settlement happens on a public blockchain. pagor keeps the amount out of the public story of a payment. It is not anonymity, and we do not claim it is.</p></div></div>
+   </div>
+   <div class="faq-item">
+    <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-2"><span>Do I need a seed phrase?</span><span class="faq-icon" aria-hidden="true"></span></button>
+    <div class="faq-a" id="faq-a-2"><div><p>No. Sign in with email or Google, then create a Pagor wallet. A random BCH key is generated on your device and encrypted with your passphrase. Back up the key. You need the passphrase on another device.</p></div></div>
+   </div>
+   <div class="faq-item">
+    <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-3"><span>Can anyone pay a private link?</span><span class="faq-icon" aria-hidden="true"></span></button>
+    <div class="faq-a" id="faq-a-3"><div><p>Yes. Anyone with the link and a Bitcoin Cash wallet can pay it. The link carries the amount to the payer, but the amount is not published by pagor.</p></div></div>
+   </div>
+   <div class="faq-item">
+    <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-4"><span>What is a disclosure proof?</span><span class="faq-icon" aria-hidden="true"></span></button>
+    <div class="faq-a" id="faq-a-4"><div><p>A signed statement with a named reader, a threshold and an expiry. It shows that an account meets a threshold without revealing the balance. It is not a zero-knowledge proof.</p></div></div>
+   </div>
+   <div class="faq-item">
+    <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-5"><span>Where is my data stored?</span><span class="faq-icon" aria-hidden="true"></span></button>
+    <div class="faq-a" id="faq-a-5"><div><p>Links, payroll records and proofs are stored in Supabase. Payroll amounts are encrypted on your device before upload. Your session token and device wallet stay in this browser.</p></div></div>
+   </div>
   </div>
  </div>
 </section>

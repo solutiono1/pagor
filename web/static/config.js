@@ -13,3 +13,7 @@ window.EDJ_FEE_RATE = 1;
 // by that path. Keep it false until a browser-wallet signing path returns and
 // passes a chipnet test.
 window.PAGOR_SIGNER_ENABLED = false;
+
+// Optional cloud iOS simulator embed URL. When set, the landing page shows the
+// live simulator inside an iPhone frame. Leave empty to show the fallback card.
+window.PAGOR_IOS_EMBED_URL = '';

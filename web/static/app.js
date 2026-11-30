@@ -129,6 +129,88 @@
     }
   }
 
+  // Product and Developers dropdowns. Hover opens, click toggles, escape and
+  // outside clicks close. Only one panel is shown at a time.
+  const navPanel = document.getElementById('nav-panel');
+  const navGroups = Array.from(document.querySelectorAll('.nav-group[data-menu]'));
+  if (navPanel && navGroups.length) {
+    let closeTimer = null;
+
+    const closeNavPanel = () => {
+      clearTimeout(closeTimer);
+      navPanel.classList.remove('open');
+      for (const group of navGroups) {
+        group.querySelector('.nav-trigger')?.setAttribute('aria-expanded', 'false');
+      }
+    };
+
+    const openNavPanel = (group) => {
+      clearTimeout(closeTimer);
+      const trigger = group.querySelector('.nav-trigger');
+      const name = group.dataset.menu;
+      if (!trigger) return;
+      for (const set of navPanel.querySelectorAll('.panel-set')) {
+        set.hidden = set.dataset.set !== name;
+      }
+      const nav = group.closest('.nav');
+      if (nav) {
+        const triggerRect = trigger.getBoundingClientRect();
+        const navRect = nav.getBoundingClientRect();
+        navPanel.style.setProperty('--panel-left', (triggerRect.left + triggerRect.width / 2 - navRect.left) + 'px');
+      }
+      navPanel.classList.add('open');
+      for (const other of navGroups) {
+        other.querySelector('.nav-trigger')?.setAttribute('aria-expanded', String(other === group));
+      }
+    };
+
+    for (const group of navGroups) {
+      const trigger = group.querySelector('.nav-trigger');
+      if (!trigger) continue;
+      group.addEventListener('mouseenter', () => openNavPanel(group));
+      group.addEventListener('mouseleave', () => {
+        closeTimer = setTimeout(closeNavPanel, 140);
+      });
+      trigger.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (trigger.getAttribute('aria-expanded') === 'true') closeNavPanel();
+        else openNavPanel(group);
+      });
+      trigger.addEventListener('focus', () => openNavPanel(group));
+    }
+
+    navPanel.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    navPanel.addEventListener('mouseleave', () => {
+      closeTimer = setTimeout(closeNavPanel, 140);
+    });
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.nav-group') && !event.target.closest('#nav-panel')) closeNavPanel();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeNavPanel();
+    });
+  }
+
+  // FAQ accordion. All closed by default; one open at a time; plus becomes x.
+  const faqItems = Array.from(document.querySelectorAll('.faq-item'));
+  if (faqItems.length) {
+    for (const item of faqItems) {
+      const button = item.querySelector('.faq-q');
+      if (!button) continue;
+      button.addEventListener('click', () => {
+        const willOpen = !item.classList.contains('open');
+        for (const other of faqItems) {
+          other.classList.remove('open');
+          other.querySelector('.faq-q')?.setAttribute('aria-expanded', 'false');
+        }
+        if (willOpen) {
+          item.classList.add('open');
+          button.setAttribute('aria-expanded', 'true');
+        }
+      });
+    }
+  }
+
   // Nav: transparent over the hero at the top, compact island after scrolling.
   const nav = document.getElementById('nav');
   if (nav && !reduce) {
@@ -168,22 +250,32 @@
     });
   }
 
-  // Reveal the phone mockup when it enters the viewport. Without this the
-  // element keeps its opacity:0 starting state.
-  const phone = document.querySelector('.get-phone');
-  if (phone) {
-    if (reduce || !('IntersectionObserver' in window)) {
-      phone.classList.add('in');
-    } else {
-      const observer = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            phone.classList.add('in');
-            observer.disconnect();
+  // Cloud iOS simulator. If config supplies an embed URL, show the live
+  // iframe. Otherwise keep the honest fallback card.
+  const embed = document.getElementById('ios-embed');
+  const embedFrame = document.getElementById('ios-embed-iframe');
+  const preview = document.getElementById('ios-preview-card');
+  const embedUrl = window.PAGOR_IOS_EMBED_URL || '';
+  if (embed && embedFrame) {
+    if (embedUrl) {
+      embed.hidden = false;
+      if (preview) preview.hidden = true;
+      embedFrame.src = embedUrl;
+      if (reduce || !('IntersectionObserver' in window)) {
+        embed.classList.add('in');
+      } else {
+        const observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              embed.classList.add('in');
+              observer.disconnect();
+            }
           }
-        }
-      }, { threshold: 0.2 });
-      observer.observe(phone);
+        }, { threshold: 0.2 });
+        observer.observe(embed);
+      }
+    } else {
+      embed.hidden = true;
     }
   }
 })();
