@@ -264,19 +264,58 @@
       embed.hidden = false;
       if (preview) preview.hidden = true;
       embedFrame.src = embedUrl;
+
+      // Revyl embeds start on demand. When autostart is on, send the start
+      // command once the frame is loaded and the simulator is visible.
+      let frameReady = false;
+      let embedVisible = false;
+      let embedStarted = false;
+      let startAttempts = 0;
+      const autoStart = window.PAGOR_IOS_AUTOSTART === true && embedUrl.includes('app.revyl.ai');
+      const startEmbed = () => {
+        if (!autoStart || embedStarted || !frameReady || !embedVisible) return;
+        if (!embedFrame.contentWindow) return;
+        embedFrame.contentWindow.postMessage({ type: 'revyl-embed-start' }, '*');
+        startAttempts += 1;
+        if (startAttempts < 6) {
+          window.setTimeout(startEmbed, 900);
+        }
+      };
+      embedFrame.addEventListener('load', () => {
+        frameReady = true;
+        startEmbed();
+      });
+      window.addEventListener('message', (event) => {
+        if (event.source !== embedFrame.contentWindow) return;
+        if (event.data && event.data.type === 'revyl-embed-started') embedStarted = true;
+      });
+
       if (reduce || !('IntersectionObserver' in window)) {
         embed.classList.add('in');
+        embedVisible = true;
+        startEmbed();
       } else {
         const observer = new IntersectionObserver((entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) {
+              embedVisible = true;
               embed.classList.add('in');
+              startEmbed();
               observer.disconnect();
             }
           }
-        }, { threshold: 0.2 });
+        }, { threshold: 0.25 });
         observer.observe(embed);
       }
+
+      // If Revyl cannot start, show the fallback card instead of a blank frame.
+      window.addEventListener('message', (event) => {
+        if (event.source !== embedFrame.contentWindow) return;
+        if (event.data && event.data.type === 'revyl-embed-error') {
+          embed.hidden = true;
+          if (preview) preview.hidden = false;
+        }
+      });
     } else {
       embed.hidden = true;
     }

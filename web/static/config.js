@@ -21,3 +21,6 @@ window.PAGOR_IOS_EMBED_URL = 'https://app.revyl.ai/embed/8cf7a404-7fe2-4076-9670
 // Public Appetize app page. Works on the free tier and opens in a new tab.
 // In-page embedding needs an Appetize plan with embeds enabled.
 window.PAGOR_IOS_APP_URL = 'https://appetize.io/app/b_q7v34hjhnop6qn6fgiy3bgc3dq?device=iphone16pro&autoplay=true&scale=auto';
+
+// Start the Revyl session when the simulator scrolls into view.
+window.PAGOR_IOS_AUTOSTART = true;
