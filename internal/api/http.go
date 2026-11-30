@@ -316,10 +316,31 @@ func (s *Server) RevealProof(w http.ResponseWriter, r *http.Request) {
 // computed here: the browser reads the user's own UTXOs, and Pagor must not
 // be able to see how much a user holds or was paid.
 func (s *Server) Portfolio(w http.ResponseWriter, r *http.Request) {
+	user, _, ok := s.userFromRequest(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
+	links, runs, proofs := 0, 0, 0
+	for _, link := range s.Store.Links() {
+		if link.OwnerSub == user.Sub {
+			links++
+		}
+	}
+	for _, run := range s.Store.Runs() {
+		if run.OwnerSub == user.Sub {
+			runs++
+		}
+	}
+	for _, proof := range s.Store.Proofs() {
+		if proof.OwnerSub == user.Sub {
+			proofs++
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"links":       len(s.Store.Links()),
-		"payrollRuns": len(s.Store.Runs()),
-		"proofs":      len(s.Store.Proofs()),
+		"links":       links,
+		"payrollRuns": runs,
+		"proofs":      proofs,
 		"balances":    "local-only",
 	})
 }
