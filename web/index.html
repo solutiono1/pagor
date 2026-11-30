@@ -19,7 +19,7 @@
   <div class="nav-group" data-menu="developers">
    <button class="nav-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="nav-panel">Developers <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
-  <a class="nav-support" href="/support">Support</a>
+  <a class="nav-support" href="#support">Support</a>
  </div>
  </div>
  <div class="nav-panel" id="nav-panel" role="menu" aria-label="Product and developer links">
@@ -40,7 +40,7 @@
 <main id="main">
 <section class="hero">
  <div class="hero-media" aria-hidden="true">
-  <video class="hero-video" autoplay muted loop playsinline preload="metadata" poster="/static/hero-poster.jpg"><source src="/static/hero.mp4" type="video/mp4"></video>
+  <img class="hero-image" src="/static/hero-sky.jpg" alt="">
  </div>
  <div class="hero-scrim" aria-hidden="true"></div>
  <div class="wrap hero-grid">
@@ -129,21 +129,26 @@
 </div></section>
 
 
-<section class="section support-section" id="support"><div class="wrap support-grid">
- <div class="support-copy"><p class="eyebrow">Support</p><h2 class="h2">Need a hand getting set up?</h2><p class="sub section-sub">Tell us what you are building and we will help you wire the first link, payroll run or proof.</p></div>
- <div class="support-card"><p class="support-k">Contact support</p><h3>Reach a human at pagor.</h3><p>Email us from the Google address you use with pagor and include the steps you took, plus any link or proof ID.</p><a class="btn btn-blue" href="mailto:hello@usepagor.xyz?subject=Pagor%20support%20request">Email support</a><p class="support-note">Or copy <button class="email-copy" id="copy-support-email" type="button">hello@usepagor.xyz</button></p><p class="support-note">Reply time depends on the small team running the prototype. No ticket system, no chatbot.</p></div>
+<section class="support-chat" id="support"><div class="wrap">
+ <div class="support-bubbles">
+  <span class="bubble bubble-a" aria-hidden="true">How do I create a private link?</span>
+  <span class="bubble bubble-b" aria-hidden="true">Can I import my BCH wallet?</span>
+  <span class="bubble bubble-c" aria-hidden="true">Do payroll amounts stay private?</span>
+  <span class="bubble bubble-d" aria-hidden="true">Where do I see my transactions?</span>
+  <div class="support-center"><p class="eyebrow">Support</p><h2>Need help using pagor?</h2><a class="btn btn-blue" href="mailto:hello@usepagor.xyz?subject=Pagor%20support%20request">Email hello@usepagor.xyz</a></div>
+ </div>
 </div></section>
 </main>
-<footer class="footer"><div class="wrap">
- <div class="foot-top">
-  <div class="foot-brand"><a class="brand" href="/"><span class="brand-mark"></span>pagor</a><p>Private payments and payroll on Bitcoin Cash.</p></div>
-  <div class="foot-cols">
-   <div><h4>Product</h4><a href="/links">Private links</a><a href="/payroll">Payroll</a><a href="/proofs">Proofs</a><a href="/portfolio">Portfolio</a></div>
-   <div><h4>Developers</h4><a href="/docs">SDK</a><a href="/docs">MCP</a><a href="/docs">CLI</a><a href="/docs">Docs</a><a href="/support">Support</a></div>
-   <div><h4>Company</h4><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/delete">Delete account</a></div>
-  </div>
+<footer class="footer footer-main">
+ <div class="wrap footer-community">
+  <h2>Join our communities to stay ahead</h2>
+  <p>Get instant support, request new features, and catch exclusive updates.</p>
+  <div class="footer-social"><a href="/docs">Docs</a><a href="mailto:hello@usepagor.xyz">Email us</a><a href="#support">Support</a></div>
  </div>
- <div class="foot-word" aria-hidden="true">pagor</div>
- <div class="foot-bottom"><p>Pagor is a software project for Bitcoin Cash. Settlement is public, details are private. This is not anonymity.</p><button class="foot-top-btn" type="button" data-top>Back to top <span aria-hidden="true">↑</span></button></div>
-</div></footer>
+ <div class="wrap footer-base">
+  <a class="brand footer-brand" href="/"><span class="brand-mark"></span>pagor</a>
+  <p>© 2026 pagor. All rights reserved.</p>
+ </div>
+ <div class="footer-word" aria-hidden="true">pagor</div>
+</footer>
 </body></html>

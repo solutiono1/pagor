@@ -795,3 +795,49 @@ html,body{max-width:100%;overflow-x:clip}
 .wallet-top{display:grid;grid-template-columns:1fr auto;align-items:end;gap:14px 18px}
 .wallet-top #wallet-action-result,.wallet-send-panel{grid-column:1/-1;margin:0}
 @media(max-width:620px){.wallet-top{grid-template-columns:1fr}}
+
+/* Remove the wide glossy band behind the two nav pills. */
+.home .nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Light, clear hero image. */
+.hero-image{width:100%;height:100%;object-fit:cover;object-position:center}
+.hero-scrim{background:linear-gradient(90deg,rgba(5,12,28,.84) 0%,rgba(5,12,28,.5) 46%,rgba(5,12,28,.08) 100%),linear-gradient(180deg,rgba(5,12,28,.36) 0%,transparent 42%,rgba(5,12,28,.28) 100%)}
+
+/* Auth side image. */
+.auth-art-image{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover;object-position:center;z-index:0}
+.auth-art::before{background:linear-gradient(180deg,rgba(7,20,45,.24) 0%,rgba(7,20,45,.62) 100%)}
+
+/* Support chat bubbles. */
+.support-chat{background:#EAF1FF;padding:110px 0;overflow:hidden}
+.support-bubbles{position:relative;min-height:560px;display:grid;place-items:center}
+.bubble{position:absolute;max-width:270px;padding:16px 20px;border-radius:22px;font:500 14px/1.45 Inter,sans-serif;box-shadow:0 18px 40px -26px rgba(11,30,63,.35)}
+.bubble-a{left:4%;top:10%;background:#fff;color:#0B1B33;border-bottom-left-radius:6px}
+.bubble-b{right:4%;top:8%;background:#2A5CE6;color:#fff;border-bottom-right-radius:6px}
+.bubble-c{left:8%;bottom:8%;background:#6E8FFF;color:#fff;border-bottom-left-radius:6px}
+.bubble-d{right:8%;bottom:12%;background:#C9D8FF;color:#0B1B33;border-bottom-right-radius:6px}
+.support-center{position:relative;z-index:2;text-align:center;max-width:540px}
+.support-center .eyebrow{color:#2A5CE6;margin-bottom:10px}
+.support-center h2{font:600 clamp(36px,4.5vw,56px)/1.05 'Nunito Sans',Inter,sans-serif;letter-spacing:-.045em;color:#0B1B33;margin:0 0 20px}
+@media(max-width:900px){.support-chat{padding:80px 0}.support-bubbles{min-height:0;display:grid;gap:10px;justify-items:center}.bubble{position:static;max-width:100%;width:min(100%,420px)}.support-center{order:-1;margin-bottom:24px}}
+
+/* Footer like the reference: black, centered, big wordmark. */
+.home{padding-bottom:0!important}
+.home .footer-main{position:relative;transform:none;opacity:1}
+.footer-main{background:#050505;color:#fff;padding:96px 0 0;overflow:hidden}
+.footer-community{text-align:center;max-width:780px}
+.footer-community h2{font:600 clamp(36px,5vw,64px)/1.05 'Nunito Sans',Inter,sans-serif;letter-spacing:-.045em;color:#fff;margin:0}
+.footer-community p{color:rgba(255,255,255,.62);font-size:15px;margin-top:14px}
+.footer-social{display:flex;justify-content:center;gap:24px;margin-top:24px}
+.footer-social a{color:rgba(255,255,255,.78);font-size:13px;padding:8px 4px;transition:color .2s var(--ease)}
+.footer-social a:hover{color:#fff}
+.footer-base{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:90px;padding-bottom:12px}
+.footer-brand{color:#fff}
+.footer-brand .brand-mark{border-color:#fff;border-right-color:#2A5CE6}
+.footer-base p{font:11px Inter,sans-serif;color:#7C8595}
+.footer-word{font:700 clamp(130px,26vw,320px)/.78 'Nunito Sans',Inter,sans-serif;letter-spacing:-.08em;color:#141416;text-align:center;line-height:.75;margin-top:20px;user-select:none;white-space:nowrap;overflow:hidden}
+@media(max-width:620px){.footer-main{padding-top:72px}.footer-base{flex-direction:column;align-items:flex-start;margin-top:56px}.footer-word{font-size:34vw}}
+
+.hero-scrim{background:linear-gradient(90deg,rgba(5,15,35,.66) 0%,rgba(5,15,35,.28) 48%,rgba(5,15,35,.04) 100%),linear-gradient(180deg,rgba(5,15,35,.22) 0%,transparent 45%,rgba(5,15,35,.18) 100%)}
+.hero h1,.hero .sub{text-shadow:0 2px 24px rgba(0,0,0,.32)}
+
+.footer-word{background:linear-gradient(180deg,#1E3A8A 0%,#0B1220 78%);-webkit-background-clip:text;background-clip:text;color:transparent}
