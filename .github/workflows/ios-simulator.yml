@@ -1,0 +1,56 @@
+name: Build iOS simulator app
+
+# Builds the Expo wrapper in ios/ into an iOS Simulator .app and uploads it as
+# a zip artifact. Download the artifact and upload it to Appetize, Revyl or
+# Run Cloud. This runner is macOS, so no local Xcode is needed.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: ios
+        run: |
+          npm install
+          npx expo install --fix
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: npx expo prebuild -p ios --no-install
+
+      - name: Install pods
+        working-directory: ios
+        run: pod install --project-directory=ios
+
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -workspace ios/Pagor.xcworkspace \
+            -scheme Pagor \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Zip the .app
+        working-directory: ios
+        run: |
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" pagor-simulator.zip
+          ls -lh pagor-simulator.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pagor-simulator
+          path: ios/pagor-simulator.zip

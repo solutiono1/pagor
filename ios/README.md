@@ -58,6 +58,18 @@ zip -r pagor-simulator.zip Pagor.app
 npx @appetize/cli upload pagor-simulator.zip --platform ios
 ```
 
+## Current Appetize build
+
+- App id: `xyz.usepagor.app`
+- Build id: `b_q7v34hjhnop6qn6fgiy3bgc3dq`
+- Public app page: `https://appetize.io/app/b_q7v34hjhnop6qn6fgiy3bgc3dq?device=iphone16pro&autoplay=true&scale=auto`
+- EAS build: `84a0f1d5-4a22-48c5-b68d-efe8e53a1956`
+
+The Appetize free tier does **not** allow in-page iframe embeds. It shows
+"Embeds are not enabled for this app" inside the frame. The public app page
+works and opens the real dashboard in a new tab. The landing page uses that
+link until the Appetize plan includes embeds.
+
 ## 3. Put the embed URL on the landing page
 
 Edit `web/static/config.js`:

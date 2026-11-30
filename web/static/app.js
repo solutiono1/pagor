@@ -256,6 +256,9 @@
   const embedFrame = document.getElementById('ios-embed-iframe');
   const preview = document.getElementById('ios-preview-card');
   const embedUrl = window.PAGOR_IOS_EMBED_URL || '';
+  const appUrl = window.PAGOR_IOS_APP_URL || '';
+  const previewLink = document.getElementById('ios-preview-link');
+  if (previewLink && appUrl) previewLink.href = appUrl;
   if (embed && embedFrame) {
     if (embedUrl) {
       embed.hidden = false;

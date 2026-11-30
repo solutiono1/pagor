@@ -17,3 +17,7 @@ window.PAGOR_SIGNER_ENABLED = false;
 // Optional cloud iOS simulator embed URL. When set, the landing page shows the
 // live simulator inside an iPhone frame. Leave empty to show the fallback card.
 window.PAGOR_IOS_EMBED_URL = '';
+
+// Public Appetize app page. Works on the free tier and opens in a new tab.
+// In-page embedding needs an Appetize plan with embeds enabled.
+window.PAGOR_IOS_APP_URL = 'https://appetize.io/app/b_q7v34hjhnop6qn6fgiy3bgc3dq?device=iphone16pro&autoplay=true&scale=auto';
