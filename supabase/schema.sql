@@ -47,7 +47,8 @@ create table if not exists public.proofs (
   signer_fingerprint text,
   anchor_commitment text,
   anchor jsonb,
-  revealed boolean not null default false
+  revealed boolean not null default false,
+  created_at timestamptz not null default now()
 );
 
 create table if not exists public.users (

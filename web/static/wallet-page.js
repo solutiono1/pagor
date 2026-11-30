@@ -5,6 +5,7 @@
 import { CHAINS } from './chains.js';
 import { adapterFor, supportedChains } from './wallet-adapter.js';
 import { aggregateBalance } from './balance.js';
+import { hasWallet as hasStoredWallet } from './wallet-kit.js';
 
 const list = document.getElementById('chain-list');
 if (list) {
@@ -132,12 +133,16 @@ if (list) {
       if (!adapter.connected) {
         refs.status.textContent = 'Not connected';
         if (chain.id === 'bch') {
-          setButton(refs, 'Unlock or import', () => {
-            const hasStored = typeof window !== 'undefined' && window.PagorWalletKit && window.PagorWalletKit.hasWallet();
-            const el = hasStored ? document.getElementById('kit-pass') : document.getElementById('key-wif');
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.focus();
+          const hasStored = hasStoredWallet();
+          setButton(refs, hasStored ? 'Unlock' : 'Set up a wallet', () => {
+            if (hasStored) {
+              const el = document.getElementById('kit-pass');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.focus();
+              }
+            } else {
+              location.href = '/onboarding';
             }
           });
         } else {
@@ -216,6 +221,15 @@ if (list) {
       } catch (error) {
         if (id !== renderId) return;
         refs.balance.textContent = error?.message || 'Could not read balance.';
+        // Still connected, just couldn't read a balance right now (e.g. the
+        // Electrum endpoint is slow or down). Record it as a degraded asset
+        // row instead of leaving `assets` empty: otherwise the Balances
+        // card falls back to "Connect or import a wallet", which is wrong
+        // and misleading once a wallet actually is connected.
+        assets.push({
+          chain: chain.name, symbol: chain.id === 'bch' ? 'BCH' : chain.id.toUpperCase(),
+          display: '—', usd: null
+        });
       }
     }
 
@@ -239,44 +253,87 @@ if (list) {
     updateTotals();
   };
 
+  const SENT_LOG_KEY = 'pagor_sent_log';
+
+  // Pagor never holds funds or sees wallet activity server-side, so a sent
+  // payment can only be recorded on the device that broadcast it. This is a
+  // local-only log of this browser's own successful broadcasts, merged with
+  // the server-known link/payroll/proof history below.
+  function recordSentTx(txid, to, amountSats) {
+    try {
+      const raw = localStorage.getItem(SENT_LOG_KEY);
+      const log = raw ? JSON.parse(raw) : [];
+      log.unshift({ type: 'sent', txid, to, amountSats, createdAt: new Date().toISOString() });
+      localStorage.setItem(SENT_LOG_KEY, JSON.stringify(log.slice(0, 50)));
+    } catch (error) {}
+  }
+
+  function sentTxLog() {
+    try {
+      const raw = localStorage.getItem(SENT_LOG_KEY);
+      const log = raw ? JSON.parse(raw) : [];
+      return Array.isArray(log) ? log : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  const activityBadge = (type) => {
+    if (type === 'link') return 'link';
+    if (type === 'payroll') return 'payroll';
+    if (type === 'sent') return 'sent';
+    return 'proof';
+  };
+
   const renderHistory = async () => {
     if (!historyEl) return;
     const token = localStorage.getItem('pagor_session');
     if (!token) return;
+    let recent = [];
     try {
       const res = await fetch((window.PAGOR_API_BASE || '') + '/api/portfolio', {
         headers: { Authorization: 'Bearer ' + token }
       });
       const data = await res.json();
-      const recent = Array.isArray(data.recent) ? data.recent : [];
-      historyEl.textContent = '';
-      if (recent.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'empty';
-        empty.textContent = 'No transactions yet';
-        historyEl.appendChild(empty);
-        return;
-      }
-      for (const item of recent) {
-        const row = document.createElement('div');
-        row.className = 'activity-row';
-        const badge = document.createElement('span');
-        badge.className = 'activity-badge ' + (item.type || '');
-        badge.textContent = item.type === 'link' ? 'link' : item.type === 'payroll' ? 'payroll' : 'proof';
-        const copy = document.createElement('div');
-        copy.className = 'activity-copy';
-        const title = document.createElement('b');
-        title.textContent = item.title || item.type;
-        const detail = document.createElement('small');
-        detail.textContent = item.detail || '';
-        copy.append(title, detail);
-        const date = document.createElement('time');
-        date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '';
-        row.append(badge, copy, date);
-        historyEl.appendChild(row);
-      }
+      recent = Array.isArray(data.recent) ? data.recent : [];
     } catch (error) {
       historyEl.textContent = 'Could not load transaction history.';
+      return;
+    }
+    const sent = sentTxLog().map((item) => ({
+      type: 'sent',
+      title: 'Sent ' + (Number(item.amountSats) / 100000000).toFixed(8) + ' BCH',
+      detail: 'To ' + item.to,
+      createdAt: item.createdAt
+    }));
+    const combined = [...sent, ...recent].sort((a, b) => {
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+    historyEl.textContent = '';
+    if (combined.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = 'No transactions yet';
+      historyEl.appendChild(empty);
+      return;
+    }
+    for (const item of combined) {
+      const row = document.createElement('div');
+      row.className = 'activity-row';
+      const badge = document.createElement('span');
+      badge.className = 'activity-badge ' + (item.type || '');
+      badge.textContent = activityBadge(item.type);
+      const copy = document.createElement('div');
+      copy.className = 'activity-copy';
+      const title = document.createElement('b');
+      title.textContent = item.title || item.type;
+      const detail = document.createElement('small');
+      detail.textContent = item.detail || '';
+      copy.append(title, detail);
+      const date = document.createElement('time');
+      date.textContent = item.createdAt ? new Date(item.createdAt).toLocaleDateString() : '';
+      row.append(badge, copy, date);
+      historyEl.appendChild(row);
     }
   };
 
@@ -380,6 +437,8 @@ if (list) {
         const txid = await window.PagorSigner.broadcast(signed);
         sendSummary.textContent = 'Broadcast: ' + txid;
         sendBroadcast.hidden = true;
+        recordSentTx(txid, sendTo?.value.trim(), Math.round(Number(sendAmount?.value) * 100000000));
+        renderHistory();
         signed = null;
       } catch (error) {
         sendSummary.textContent = error?.message || 'Broadcast failed.';

@@ -22,6 +22,7 @@ type DisclosureProof struct {
 	Subject           string       `json:"subject"`
 	Threshold         int64        `json:"threshold"`
 	ExpiresAt         time.Time    `json:"expiresAt"`
+	CreatedAt         time.Time    `json:"createdAt"`
 	Signature         string       `json:"signature"`
 	PublicKey         string       `json:"publicKey"`
 	SignerFingerprint string       `json:"signerFingerprint"`
@@ -126,7 +127,8 @@ func VerifyAnchor(p *DisclosureProof, anchor *ProofAnchor) bool {
 func (s *Signer) NewProof(subject string, threshold int64, days int, anchor *ProofAnchor) *DisclosureProof {
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	exp := time.Now().UTC().Add(time.Duration(days) * 24 * time.Hour)
+	now := time.Now().UTC()
+	exp := now.Add(time.Duration(days) * 24 * time.Hour)
 	commitment := AnchorCommitment(anchor)
 	claim := buildClaim(subject, threshold, exp, commitment)
 	sig := ed25519.Sign(s.priv, []byte(claim))
@@ -135,6 +137,7 @@ func (s *Signer) NewProof(subject string, threshold int64, days int, anchor *Pro
 		Subject:           subject,
 		Threshold:         threshold,
 		ExpiresAt:         exp,
+		CreatedAt:         now,
 		Signature:         base64.RawURLEncoding.EncodeToString(sig),
 		PublicKey:         base64.RawURLEncoding.EncodeToString(s.pub),
 		SignerFingerprint: s.Fingerprint(),

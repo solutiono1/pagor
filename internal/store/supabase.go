@@ -181,13 +181,17 @@ type payrollRow struct {
 }
 
 func (r payrollRow) toRun() *core.PayrollRun {
-	return &core.PayrollRun{ID: r.ID, Rows: r.RowsJSON, Total: r.Total, Plan: r.PlanJSON, Status: r.Status, Results: r.ResultsJSON, OwnerSub: r.OwnerSub}
+	return &core.PayrollRun{ID: r.ID, Rows: r.RowsJSON, Total: r.Total, Plan: r.PlanJSON, Status: r.Status, Results: r.ResultsJSON, OwnerSub: r.OwnerSub, CreatedAt: r.CreatedAt}
 }
 
 func (s *Supabase) PutRun(r *core.PayrollRun) {
+	createdAt := r.CreatedAt
+	if createdAt.IsZero() {
+		createdAt = time.Now().UTC()
+	}
 	body := map[string]any{
 		"id": r.ID, "rows_json": r.Rows, "total": r.Total,
-		"plan_json": r.Plan, "status": r.Status, "created_at": time.Now().UTC(),
+		"plan_json": r.Plan, "status": r.Status, "created_at": createdAt,
 		"results_json": r.Results,
 		"owner_sub":    r.OwnerSub,
 	}
@@ -219,6 +223,7 @@ type proofRow struct {
 	Subject           string            `json:"subject"`
 	Threshold         int64             `json:"threshold"`
 	ExpiresAt         time.Time         `json:"expires_at"`
+	CreatedAt         time.Time         `json:"created_at"`
 	Signature         string            `json:"signature"`
 	PublicKey         string            `json:"public_key"`
 	Claim             string            `json:"claim"`
@@ -263,7 +268,7 @@ func (s *Supabase) GetPrivatePayroll(id string) (*core.PrivatePayroll, bool) {
 func (s *Supabase) PutProof(p *core.DisclosureProof) {
 	body := map[string]any{
 		"id": p.ID, "subject": p.Subject, "threshold": p.Threshold,
-		"expires_at": p.ExpiresAt, "signature": p.Signature,
+		"expires_at": p.ExpiresAt, "created_at": p.CreatedAt, "signature": p.Signature,
 		"public_key": p.PublicKey, "claim": p.Claim,
 		"owner_sub": p.OwnerSub, "signer_fingerprint": p.SignerFingerprint,
 		"anchor": p.Anchor, "revealed": p.Revealed,
@@ -279,7 +284,7 @@ func (s *Supabase) GetProof(id string) (*core.DisclosureProof, bool) {
 	}
 	return &core.DisclosureProof{
 		ID: out[0].ID, Subject: out[0].Subject, Threshold: out[0].Threshold,
-		ExpiresAt: out[0].ExpiresAt, Signature: out[0].Signature,
+		ExpiresAt: out[0].ExpiresAt, CreatedAt: out[0].CreatedAt, Signature: out[0].Signature,
 		PublicKey: out[0].PublicKey, Claim: out[0].Claim, OwnerSub: out[0].OwnerSub,
 		SignerFingerprint: out[0].SignerFingerprint, Anchor: out[0].Anchor,
 		AnchorCommitment: out[0].AnchorCommitment, Revealed: out[0].Revealed,
@@ -295,7 +300,7 @@ func (s *Supabase) Proofs() []*core.DisclosureProof {
 	for _, row := range out {
 		proofs = append(proofs, &core.DisclosureProof{
 			ID: row.ID, Subject: row.Subject, Threshold: row.Threshold,
-			ExpiresAt: row.ExpiresAt, Signature: row.Signature,
+			ExpiresAt: row.ExpiresAt, CreatedAt: row.CreatedAt, Signature: row.Signature,
 			PublicKey: row.PublicKey, Claim: row.Claim, OwnerSub: row.OwnerSub,
 			SignerFingerprint: row.SignerFingerprint, Anchor: row.Anchor,
 			AnchorCommitment: row.AnchorCommitment, Revealed: row.Revealed,

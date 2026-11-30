@@ -31,7 +31,8 @@ func NewProof(signer ProofSigner, subject string, threshold int64, days int, anc
 	}
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
-	exp := time.Now().UTC().Add(time.Duration(days) * 24 * time.Hour)
+	now := time.Now().UTC()
+	exp := now.Add(time.Duration(days) * 24 * time.Hour)
 	commitment := AnchorCommitment(anchor)
 	claim := buildClaim(subject, threshold, exp, commitment)
 	signature, err := signer.Sign(claim)
@@ -43,6 +44,7 @@ func NewProof(signer ProofSigner, subject string, threshold int64, days int, anc
 		Subject:           subject,
 		Threshold:         threshold,
 		ExpiresAt:         exp,
+		CreatedAt:         now,
 		Signature:         signature,
 		PublicKey:         signer.PublicKeyBase64(),
 		SignerFingerprint: signer.Fingerprint(),

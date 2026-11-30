@@ -8,6 +8,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"usepagor.xyz/pagor/internal/chain"
 )
@@ -34,13 +35,14 @@ type PayoutResult struct {
 }
 
 type PayrollRun struct {
-	ID       string         `json:"id"`
-	OwnerSub string         `json:"-"`
-	Rows     []PayrollRow   `json:"rows"`
-	Total    int64          `json:"total"`
-	Plan     []PayoutStep   `json:"plan"`
-	Status   string         `json:"status"`
-	Results  []PayoutResult `json:"results"`
+	ID        string         `json:"id"`
+	OwnerSub  string         `json:"-"`
+	Rows      []PayrollRow   `json:"rows"`
+	Total     int64          `json:"total"`
+	Plan      []PayoutStep   `json:"plan"`
+	Status    string         `json:"status"`
+	Results   []PayoutResult `json:"results"`
+	CreatedAt time.Time      `json:"createdAt"`
 }
 
 // ParsePayroll strictly parses name,address,amount CSV. No formula evaluation.
@@ -88,12 +90,13 @@ func NewPayrollRun(rows []PayrollRow) *PayrollRun {
 		})
 	}
 	return &PayrollRun{
-		ID:      "PR_" + hex.EncodeToString(b),
-		Rows:    rows,
-		Total:   total,
-		Plan:    []PayoutStep{{Kind: "swap", Note: "PUSD to BCH for privacy route"}, {Kind: "mix", Note: "CashFusion on BCH leg"}, {Kind: "transfer", Note: "one-time output per recipient"}},
-		Status:  "draft",
-		Results: results,
+		ID:        "PR_" + hex.EncodeToString(b),
+		Rows:      rows,
+		Total:     total,
+		Plan:      []PayoutStep{{Kind: "swap", Note: "PUSD to BCH for privacy route"}, {Kind: "mix", Note: "CashFusion on BCH leg"}, {Kind: "transfer", Note: "one-time output per recipient"}},
+		Status:    "draft",
+		Results:   results,
+		CreatedAt: time.Now().UTC(),
 	}
 }
 

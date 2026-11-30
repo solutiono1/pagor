@@ -13,7 +13,14 @@
  <div class="onboard-card" id="card">
   <h3 id="card-title">What's your name?</h3><p class="hint" id="card-hint">The name people see when you pay them or they pay you.</p>
   <div id="step1"><label class="field"><span>Display name</span><input id="name" maxlength="60" placeholder="Your name"></label><button class="btn btn-black" id="next1" style="width:100%">Continue</button></div>
-  <div id="step2" hidden><label class="field"><span>Wallet passphrase</span><input id="pass" type="password" minlength="10" placeholder="At least 10 characters"></label><p class="hint">Your BCH key is generated on this device and encrypted with this passphrase. pagor never receives the key or the passphrase. If you lose the passphrase and the backup, the funds are lost.</p><button class="btn btn-black" id="next2" style="width:100%">Create my wallet</button></div>
+  <div id="step2" hidden>
+   <div id="step2-choice">
+    <button class="btn btn-black" id="choose-create" style="width:100%">Create a free Pagor wallet</button>
+    <button class="btn btn-line" id="choose-import" style="width:100%;margin-top:10px">Import an existing wallet</button>
+   </div>
+   <div id="step2-create" hidden><label class="field"><span>Wallet passphrase</span><input id="pass" type="password" minlength="10" placeholder="At least 10 characters"></label><p class="hint">Your BCH key is generated on this device and encrypted with this passphrase. pagor never receives the key or the passphrase. If you lose the passphrase and the backup, the funds are lost.</p><button class="btn btn-black" id="next2" style="width:100%">Create my wallet</button><button class="btn btn-line btn-sm" id="back2-create" type="button" style="width:100%;margin-top:10px">Back</button></div>
+   <div id="step2-import" hidden><label class="field"><span>WIF private key</span><input id="import-wif" type="password" autocomplete="off" spellcheck="false" placeholder="K... or L... or c..."></label><label class="field"><span>Wallet passphrase</span><input id="import-pass" type="password" minlength="10" placeholder="At least 10 characters"></label><p class="hint">Exported from Selene, Paytaca, Electron Cash or another BCH wallet. A seed phrase is not a WIF. pagor never receives the key or the passphrase; it is encrypted on this device with the passphrase you choose here.</p><button class="btn btn-black" id="next2-import" style="width:100%">Import my wallet</button><button class="btn btn-line btn-sm" id="back2-import" type="button" style="width:100%;margin-top:10px">Back</button></div>
+  </div>
   <div id="step3" hidden><div class="checklist"><div><span>Account</span><b id="c-email">-</b></div><div><span>Display name</span><b id="c-name">-</b></div><div><span>Wallet address</span><b id="c-wallet" style="word-break:break-all">-</b></div></div><div id="backup-box" hidden style="margin-top:16px"><p class="hint" style="margin-bottom:8px"><b>Back up your key now.</b> This is the only time pagor shows it. Store it offline. Anyone with it controls the funds.</p><textarea id="backup-wif" readonly style="width:100%;height:72px;font:12px 'JetBrains Mono',monospace;padding:10px;border:1px solid var(--hair);border-radius:10px;background:var(--surface)"></textarea><button class="btn btn-line btn-sm" id="copy-wif" type="button" style="margin-top:8px">Copy backup</button></div><button class="btn btn-black" id="done" style="width:100%;margin-top:20px">Go to Portfolio</button></div>
  </div>
 </main>
@@ -23,7 +30,7 @@ const token=localStorage.getItem('pagor_session');
 if(!token){location.href='/login';}
 const H={Authorization:'Bearer '+token,'Content-Type':'application/json'};
 let me={};
-const { hasWallet, storedAddress, create } = await import('/static/wallet-kit.js');
+const { hasWallet, storedAddress, create, importAndStore } = await import('/static/wallet-kit.js');
 
 function showStep3(address, wif) {
   document.getElementById('step-label').textContent='Step 3 of 3';
@@ -58,25 +65,80 @@ document.getElementById('next1').onclick=()=>{
   const n=document.getElementById('name').value.trim();if(!n)return;
   me.name=n;
   document.getElementById('step-label').textContent='Step 2 of 3';
-  document.getElementById('title').textContent='Create your wallet';
-  document.getElementById('subtitle').textContent='Your key is generated on this device. No seed phrase.';
-  document.getElementById('card-title').textContent='Choose a wallet passphrase';
-  document.getElementById('card-hint').textContent='This encrypts your key on this device. pagor never sees it.';
+  document.getElementById('title').textContent='Set up your wallet';
+  document.getElementById('subtitle').textContent='Bring an existing BCH wallet, or get a new one. No seed phrase either way.';
+  document.getElementById('card-title').textContent='How do you want to get started?';
+  document.getElementById('card-hint').textContent='You only do this once per device.';
   document.getElementById('step1').hidden=true;
   document.getElementById('step2').hidden=false;
 };
 
+const showChoice=()=>{
+  document.getElementById('title').textContent='Set up your wallet';
+  document.getElementById('card-title').textContent='How do you want to get started?';
+  document.getElementById('card-hint').textContent='You only do this once per device.';
+  document.getElementById('step2-choice').hidden=false;
+  document.getElementById('step2-create').hidden=true;
+  document.getElementById('step2-import').hidden=true;
+};
+
+document.getElementById('choose-create').onclick=()=>{
+  document.getElementById('title').textContent='Create your wallet';
+  document.getElementById('subtitle').textContent='Your key is generated on this device. No seed phrase.';
+  document.getElementById('card-title').textContent='Choose a wallet passphrase';
+  document.getElementById('card-hint').textContent='This encrypts your key on this device. pagor never sees it.';
+  document.getElementById('step2-choice').hidden=true;
+  document.getElementById('step2-create').hidden=false;
+};
+
+document.getElementById('choose-import').onclick=()=>{
+  document.getElementById('title').textContent='Import your wallet';
+  document.getElementById('subtitle').textContent='Bring the private key from a wallet you already use.';
+  document.getElementById('card-title').textContent='Import a WIF private key';
+  document.getElementById('card-hint').textContent='This encrypts your key on this device. pagor never sees it.';
+  document.getElementById('step2-choice').hidden=true;
+  document.getElementById('step2-import').hidden=false;
+};
+
+document.getElementById('back2-create').onclick=showChoice;
+document.getElementById('back2-import').onclick=showChoice;
+
 document.getElementById('next2').onclick=async()=>{
-  const p=document.getElementById('pass').value;
+  const passInput=document.getElementById('pass');
+  const p=passInput.value;
   if(p.length<10){document.getElementById('card-hint').textContent='Use at least 10 characters.';return;}
   const button=document.getElementById('next2');button.disabled=true;
   try {
     const result=await create(p);
+    passInput.value='';
     await fetch(API+'/api/wallet/link',{method:'POST',headers:H,body:JSON.stringify({address:result.address})});
     localStorage.setItem('pagor_name',me.name);
     showStep3(result.address, result.wif);
   } catch (error) {
     document.getElementById('card-hint').textContent=error?.message||'Could not create the wallet.';
+  } finally {
+    button.disabled=false;
+  }
+};
+
+document.getElementById('next2-import').onclick=async()=>{
+  const wifInput=document.getElementById('import-wif');
+  const passInput=document.getElementById('import-pass');
+  const wif=wifInput.value.trim();
+  const p=passInput.value;
+  if(!wif){document.getElementById('card-hint').textContent='Enter your WIF private key.';return;}
+  if(p.length<10){document.getElementById('card-hint').textContent='Use at least 10 characters for the passphrase.';return;}
+  const button=document.getElementById('next2-import');button.disabled=true;
+  try {
+    const result=await importAndStore(wif,p);
+    wifInput.value='';
+    passInput.value='';
+    await fetch(API+'/api/wallet/link',{method:'POST',headers:H,body:JSON.stringify({address:result.address})});
+    localStorage.setItem('pagor_name',me.name);
+    showStep3(result.address, null);
+  } catch (error) {
+    wifInput.value='';
+    document.getElementById('card-hint').textContent=error?.message||'Could not import that key.';
   } finally {
     button.disabled=false;
   }

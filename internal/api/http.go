@@ -390,7 +390,8 @@ func (s *Server) Portfolio(w http.ResponseWriter, r *http.Request) {
 		runs++
 		recent = append(recent, portfolioActivity{
 			Type: "payroll", ID: run.ID, Title: "Payroll draft",
-			Detail: fmt.Sprintf("%d rows · %s", len(run.Rows), run.Status),
+			Detail:    fmt.Sprintf("%d rows · %s", len(run.Rows), run.Status),
+			CreatedAt: run.CreatedAt.UTC().Format(time.RFC3339),
 		})
 	}
 	for _, proof := range s.Store.Proofs() {
@@ -400,7 +401,8 @@ func (s *Server) Portfolio(w http.ResponseWriter, r *http.Request) {
 		proofs++
 		recent = append(recent, portfolioActivity{
 			Type: "proof", ID: proof.ID, Title: proof.Subject,
-			Detail: fmt.Sprintf("threshold %d", proof.Threshold),
+			Detail:    fmt.Sprintf("threshold %d", proof.Threshold),
+			CreatedAt: proof.CreatedAt.UTC().Format(time.RFC3339),
 		})
 	}
 	sort.SliceStable(recent, func(i, j int) bool {

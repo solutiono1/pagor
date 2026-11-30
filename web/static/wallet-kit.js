@@ -64,18 +64,7 @@ export function storedAddress() {
   return stored()?.address || null;
 }
 
-export async function create(passphrase) {
-  if (typeof passphrase !== 'string' || passphrase.length < 10) {
-    throw new Error('Use at least 10 characters for the passphrase.');
-  }
-  const mod = await module();
-  let privateKey;
-  do {
-    privateKey = randomBytes(32);
-  } while (!mod.secp256k1.validatePrivateKey(privateKey));
-
-  const wif = mod.encodePrivateKeyWif(privateKey, 'mainnet', mod.sha256);
-  const info = mod.addressFromWif(wif);
+async function storeWif(wif, passphrase, info) {
   const salt = randomBytes(16);
   const iv = randomBytes(12);
   const key = await deriveKey(passphrase, salt);
@@ -97,7 +86,38 @@ export async function create(passphrase) {
 
   const { importWif } = await import('./key-import.js');
   await importWif(wif);
+}
+
+export async function create(passphrase) {
+  if (typeof passphrase !== 'string' || passphrase.length < 10) {
+    throw new Error('Use at least 10 characters for the passphrase.');
+  }
+  const mod = await module();
+  let privateKey;
+  do {
+    privateKey = randomBytes(32);
+  } while (!mod.secp256k1.validatePrivateKey(privateKey));
+
+  const wif = mod.encodePrivateKeyWif(privateKey, 'mainnet', mod.sha256);
+  const info = mod.addressFromWif(wif);
+  await storeWif(wif, passphrase, info);
   return { address: info.address, wif };
+}
+
+// importAndStore brings an existing WIF (exported from Selene, Paytaca,
+// Electron Cash, etc.) into the same encrypted-at-rest format create() uses,
+// so it unlocks the same way on every later visit to this device. Unlike the
+// plain in-memory import, this one persists (as ciphertext only) so onboarding
+// can offer "create" and "import" as two branches of the same flow.
+export async function importAndStore(wif, passphrase) {
+  if (typeof passphrase !== 'string' || passphrase.length < 10) {
+    throw new Error('Use at least 10 characters for the passphrase.');
+  }
+  const mod = await module();
+  const trimmed = String(wif || '').trim();
+  const info = mod.addressFromWif(trimmed);
+  await storeWif(trimmed, passphrase, info);
+  return { address: info.address };
 }
 
 export async function unlock(passphrase) {
@@ -148,5 +168,5 @@ export function remove() {
 }
 
 if (typeof window !== 'undefined') {
-  window.PagorWalletKit = { hasWallet, storedAddress, create, unlock, backup, lock, remove };
+  window.PagorWalletKit = { hasWallet, storedAddress, create, importAndStore, unlock, backup, lock, remove };
 }

@@ -117,25 +117,49 @@
   if (!isAppPage) {
     const login = document.querySelector('.nav-login');
     const cta = document.querySelector('.btn-nav');
-    if (login) {
-      login.textContent = 'Log in';
-      login.setAttribute('href', '/login');
-    }
-    if (cta) {
-      if (token || knownBrowser) {
+
+    // Three states:
+    // 1. Active session -> just "Open account" (straight into the app). No
+    //    separate "Log in" button: it would be redundant and confusing next
+    //    to a button that already does that.
+    // 2. No active session, but this browser has signed in before -> "Open
+    //    account" and "Log in", both landing on /login (the session needs a
+    //    fresh sign-in either way; "Open account" stays for recognition).
+    // 3. Browser has never signed in -> "Log in" and "Sign up".
+    const showLoggedOut = () => {
+      if (login) { login.hidden = false; login.textContent = 'Log in'; login.setAttribute('href', '/login'); }
+      if (cta) {
+        cta.removeEventListener('click', openAccount);
+        if (knownBrowser) {
+          cta.textContent = 'Open account';
+          cta.setAttribute('href', '/login');
+        } else {
+          cta.textContent = 'Sign up';
+          cta.setAttribute('href', '/signup');
+        }
+      }
+      clearSession();
+    };
+    const showLoggedIn = () => {
+      if (login) login.hidden = true;
+      if (cta) {
         cta.textContent = 'Open account';
         cta.setAttribute('href', '#');
         cta.addEventListener('click', openAccount);
-        if (token) {
-          verified.then((user) => {
-            if (user && user.sub) rememberBrowser();
-            else clearSession();
-          });
-        }
-      } else {
-        cta.textContent = 'Sign up';
-        cta.setAttribute('href', '/signup');
       }
+      rememberBrowser();
+    };
+
+    if (token) {
+      // Assume logged in for the first paint (avoids a login/open-account
+      // flash while /api/me resolves); correct it if the session turns out
+      // to be invalid.
+      showLoggedIn();
+      verified.then((user) => {
+        if (!user || !user.sub) showLoggedOut();
+      });
+    } else {
+      showLoggedOut();
     }
   }
 
