@@ -710,3 +710,12 @@ html,body{max-width:100%;overflow-x:clip}
 @media(max-width:620px){.home .nav-wrap,.home .nav-wrap:has(.nav.island){padding:10px 12px}.home .nav-left{gap:4px;padding:6px 8px}.home .nav-actions{padding:6px 6px 6px 10px}}
 
 .home .nav-left,.home .nav-actions{background:rgba(8,14,26,.94)}
+
+/* Time-aware welcome block on the app portfolio page. */
+.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:22px;flex-wrap:wrap}
+.welcome-copy .page-title{margin:0}
+.welcome-date{font:500 11px Inter;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.welcome-clock{text-align:right;display:grid;gap:2px;flex:none}
+.welcome-clock b{font:600 28px 'Nunito Sans',Inter,sans-serif;color:var(--black);letter-spacing:-.03em}
+.welcome-clock span{font:11px 'JetBrains Mono',monospace;color:var(--muted)}
+@media(max-width:620px){.welcome-clock{text-align:left}.welcome-clock b{font-size:24px}}
