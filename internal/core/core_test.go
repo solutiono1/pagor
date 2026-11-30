@@ -5,8 +5,13 @@ import (
 	"testing"
 )
 
+const (
+	testAddressA = "bitcoincash:qp63uahgrxged4z5jswyt5dn5v3lzsem6cy4spdc2h"
+	testAddressB = "bchtest:qp63uahgrxged4z5jswyt5dn5v3lzsem6cq85x00dt"
+)
+
 func TestParsePayroll(t *testing.T) {
-	in := "name,address,amount\nAda,bitcoincash:qtest,1000\nBob,bitcoincash:qtest2,250\n"
+	in := "name,address,amount\nAda," + testAddressA + ",1000\nBob," + testAddressB + ",250\n"
 	rows, err := ParsePayroll(strings.NewReader(in))
 	if err != nil {
 		t.Fatal(err)
@@ -17,9 +22,16 @@ func TestParsePayroll(t *testing.T) {
 }
 
 func TestParsePayrollRejectsBadAmount(t *testing.T) {
-	in := "name,address,amount\nAda,bitcoincash:qtest,abc\n"
+	in := "name,address,amount\nAda," + testAddressA + ",abc\n"
 	if _, err := ParsePayroll(strings.NewReader(in)); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestParsePayrollRejectsBadAddress(t *testing.T) {
+	in := "name,address,amount\nAda,bitcoincash:qtest,1000\n"
+	if _, err := ParsePayroll(strings.NewReader(in)); err == nil {
+		t.Fatal("expected error for a malformed address")
 	}
 }
 
@@ -48,6 +60,29 @@ func TestProofSignVerify(t *testing.T) {
 	p.Claim += " tampered"
 	if VerifyProof(p) {
 		t.Fatal("tampered claim verified")
+	}
+}
+
+// TestVerifyProofRejectsStructuredFieldTamper guards against editing the
+// display fields (Threshold, Subject, ExpiresAt, AnchorCommitment) while
+// leaving Claim and Signature untouched. Before VerifyProof cross-checked
+// Claim against those fields, this kind of edit kept the signature valid
+// while showing a false threshold/subject/expiry next to it.
+func TestVerifyProofRejectsStructuredFieldTamper(t *testing.T) {
+	s := NewSigner()
+	p := s.NewProof("Lender X", 1000, 30, nil)
+	if !VerifyProof(p) {
+		t.Fatal("untampered proof should verify")
+	}
+	tampered := *p
+	tampered.Threshold = 100000000
+	if VerifyProof(&tampered) {
+		t.Fatal("verification should fail when Threshold is edited without updating Claim")
+	}
+	tampered = *p
+	tampered.Subject = "Someone Else"
+	if VerifyProof(&tampered) {
+		t.Fatal("verification should fail when Subject is edited without updating Claim")
 	}
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
-import { EdjClient } from '../../sdk/js/edj.js'
+import { PagorClient } from '../../sdk/js/pagor.js'
 
 const baseUrl = process.env.EDJ_URL || 'http://localhost:8080'
 const token = process.env.EDJ_TOKEN
@@ -9,7 +9,7 @@ if (!token) {
   process.exit(1)
 }
 
-const edj = new EdjClient({ baseUrl, token })
+const edj = new PagorClient({ baseUrl, token })
 const [command, ...args] = process.argv.slice(2)
 
 const show = (value) => console.log(JSON.stringify(value, null, 2))

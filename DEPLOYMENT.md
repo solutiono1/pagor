@@ -34,6 +34,7 @@ Set these environment variables:
 | `EDJ_KMS_TOKEN` | Optional bearer token for the KMS endpoint |
 | `EDJ_ELECTRUM_HOST` | Electrum host:port for UTXO reads and broadcast |
 | `EDJ_PUBLIC_ORIGIN` | Cloudflare Pages origin, for CORS |
+| `EDJ_TRUST_PROXY_HEADERS` | Set to `true` on Railway. Tells the login/signup rate limiter to key on the real client IP from `X-Forwarded-For`, which Railway's edge sets itself. Leave unset anywhere a client could reach the server directly, since an unprivileged caller could otherwise set that header to any value and get a fresh rate-limit bucket on every request |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
 

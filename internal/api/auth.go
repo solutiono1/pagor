@@ -74,7 +74,20 @@ func (s *Server) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 	email := normalizeEmail(info.Email)
 	if email != "" {
 		if existing, ok := s.Store.UserByEmail(email); ok {
-			u, isNew = existing, false
+			if existing.Sub == info.Sub {
+				u, isNew = existing, false
+			} else {
+				// An account with this email already exists but was never
+				// proven to belong to this Google identity (it was created
+				// through email/password signup, which does not verify
+				// ownership of the address, or it belongs to a different
+				// Google account). Signing straight into it would let
+				// anyone pre-register a victim's email with a password of
+				// their own choosing, then silently inherit the victim's
+				// account the first time the victim signs in with Google.
+				fail(w, http.StatusConflict, "An account with this email already exists. Sign in with your password instead.")
+				return
+			}
 		}
 	}
 	if u == nil {
@@ -121,9 +134,19 @@ func (l *attemptLimiter) allow(key string) bool {
 	return true
 }
 
+// trustProxyHeaders controls whether X-Forwarded-For is honored for rate
+// limiting. It must only be enabled when the server sits behind a reverse
+// proxy that itself sets (overwrites, not appends to) this header, such as
+// Railway's edge. Otherwise any client can pick a fresh IP on every request
+// and get a fresh rate-limit bucket, defeating the login/signup limiter
+// entirely.
+var trustProxyHeaders = os.Getenv("EDJ_TRUST_PROXY_HEADERS") == "true"
+
 func clientIP(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
-		return strings.TrimSpace(strings.Split(forwarded, ",")[0])
+	if trustProxyHeaders {
+		if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+			return strings.TrimSpace(strings.Split(forwarded, ",")[0])
+		}
 	}
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		return host

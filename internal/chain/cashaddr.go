@@ -91,8 +91,14 @@ func EncodeCashaddrForNetwork(hash20 [20]byte, prefix string, tokenAware bool) (
 	return addr, nil
 }
 
-// ValidCashaddr checks the network prefix, character set, and checksum of a
-// standard CashAddress. It does not require the address to be P2PKH.
+// ValidCashaddr checks the network prefix, character set, checksum, and
+// payload structure of a standard CashAddress. It does not require the
+// address to be P2PKH, but it does require the decoded payload to be a
+// well-formed version byte followed by a hash of the length that version
+// byte declares (per the CashAddr spec). The checksum alone is not enough:
+// a payload with zero data symbols (only the 8 checksum symbols) satisfies
+// the checksum equation trivially and would otherwise pass as "valid" while
+// encoding no usable hash at all.
 func ValidCashaddr(address string) bool {
 	parts := strings.SplitN(strings.TrimSpace(address), ":", 2)
 	if len(parts) != 2 {
@@ -114,5 +120,35 @@ func ValidCashaddr(address string) bool {
 		values[i] = byte(index)
 	}
 	expanded := append(prefixExpand(prefix), values...)
-	return polymod(expanded) == 1
+	if polymod(expanded) != 1 {
+		return false
+	}
+	decoded, err := convertBits(values[:len(values)-8], 5, 8, false)
+	if err != nil || len(decoded) == 0 {
+		return false
+	}
+	version := decoded[0]
+	if version&0x80 != 0 {
+		return false
+	}
+	var hashLen int
+	switch version & 0x07 {
+	case 0:
+		hashLen = 20
+	case 1:
+		hashLen = 24
+	case 2:
+		hashLen = 28
+	case 3:
+		hashLen = 32
+	case 4:
+		hashLen = 40
+	case 5:
+		hashLen = 48
+	case 6:
+		hashLen = 56
+	case 7:
+		hashLen = 64
+	}
+	return len(decoded) == 1+hashLen
 }

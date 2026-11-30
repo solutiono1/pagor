@@ -9,6 +9,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"edj.cash/edj/internal/chain"
@@ -118,6 +119,11 @@ func (s *Server) GetLink(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) UploadPayroll(w http.ResponseWriter, r *http.Request) {
+	u, _, ok := s.userFromRequest(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
 		fail(w, http.StatusBadRequest, "invalid upload")
 		return
@@ -134,9 +140,7 @@ func (s *Server) UploadPayroll(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	run := core.NewPayrollRun(rows)
-	if u, _, ok := s.userFromRequest(r); ok {
-		run.OwnerSub = u.Sub
-	}
+	run.OwnerSub = u.Sub
 	s.Store.PutRun(run)
 	writeJSON(w, http.StatusCreated, map[string]any{"id": run.ID, "rows": len(rows), "total": run.Total, "reviewUrl": "/payroll/" + run.ID})
 }
@@ -188,21 +192,33 @@ func (s *Server) GetPrivatePayroll(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) GetPayroll(w http.ResponseWriter, r *http.Request) {
-	run, ok := s.Store.GetRun(r.PathValue("id"))
+	u, _, ok := s.userFromRequest(r)
 	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
+	run, ok := s.Store.GetRun(r.PathValue("id"))
+	if !ok || run.OwnerSub != u.Sub {
 		fail(w, http.StatusNotFound, "run not found")
 		return
 	}
 	writeJSON(w, http.StatusOK, run)
 }
 
+// payrollResultMu serializes read-modify-write access to a payroll run's
+// results. GetRun/PutRun only guard the map lookup itself, not the mutation
+// this handler performs in between, so without a lock here two concurrent
+// reports for the same run could both pass RecordResult's check-then-act
+// guard and corrupt or double-apply a payout result.
+var payrollResultMu sync.Mutex
+
 // PayrollResult records a wallet-reported payout outcome. It is deliberately
 // not a signing endpoint: the wallet signs and broadcasts, the server only
 // keeps a resume-safe record of what happened.
 func (s *Server) PayrollResult(w http.ResponseWriter, r *http.Request) {
-	run, ok := s.Store.GetRun(r.PathValue("id"))
+	u, _, ok := s.userFromRequest(r)
 	if !ok {
-		fail(w, http.StatusNotFound, "run not found")
+		fail(w, http.StatusUnauthorized, "not signed in")
 		return
 	}
 	var req struct {
@@ -213,6 +229,15 @@ func (s *Server) PayrollResult(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		fail(w, http.StatusBadRequest, "invalid result")
+		return
+	}
+
+	payrollResultMu.Lock()
+	defer payrollResultMu.Unlock()
+
+	run, ok := s.Store.GetRun(r.PathValue("id"))
+	if !ok || run.OwnerSub != u.Sub {
+		fail(w, http.StatusNotFound, "run not found")
 		return
 	}
 	if !run.RecordResult(req.Index, req.Status, req.Txid, req.Error) {
@@ -231,8 +256,13 @@ func (s *Server) PayrollResult(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) PayrollExport(w http.ResponseWriter, r *http.Request) {
-	run, ok := s.Store.GetRun(r.PathValue("id"))
+	u, _, ok := s.userFromRequest(r)
 	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
+	run, ok := s.Store.GetRun(r.PathValue("id"))
+	if !ok || run.OwnerSub != u.Sub {
 		fail(w, http.StatusNotFound, "run not found")
 		return
 	}

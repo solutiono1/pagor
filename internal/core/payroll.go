@@ -8,6 +8,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"edj.cash/edj/internal/chain"
 )
 
 type PayrollRow struct {
@@ -59,11 +61,15 @@ func ParsePayroll(r io.Reader) ([]PayrollRow, error) {
 	}
 	rows := make([]PayrollRow, 0, len(records)-1)
 	for _, rec := range records[1:] {
+		address := strings.TrimSpace(rec[1])
+		if !chain.ValidCashaddr(address) {
+			return nil, fmt.Errorf("invalid address for %s", rec[0])
+		}
 		amt, err := strconv.ParseInt(strings.TrimSpace(rec[2]), 10, 64)
 		if err != nil || amt <= 0 {
 			return nil, fmt.Errorf("invalid amount for %s", rec[0])
 		}
-		rows = append(rows, PayrollRow{Name: strings.TrimSpace(rec[0]), Address: strings.TrimSpace(rec[1]), Amount: amt})
+		rows = append(rows, PayrollRow{Name: strings.TrimSpace(rec[0]), Address: address, Amount: amt})
 	}
 	return rows, nil
 }

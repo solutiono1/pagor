@@ -1,6 +1,9 @@
 package chain
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestValidCashaddr(t *testing.T) {
 	valid := []string{
@@ -21,5 +24,25 @@ func TestValidCashaddr(t *testing.T) {
 		if ValidCashaddr(address) {
 			t.Fatalf("expected invalid: %s", address)
 		}
+	}
+}
+
+// TestValidCashaddrRejectsDegenerateEmptyPayload guards against accepting a
+// payload with zero data symbols (just the 8 checksum symbols). The checksum
+// equation is solvable for empty data like any other, so a checksum-only
+// check would accept this string as "valid" while it decodes to no hash at
+// all. This builds that exact self-consistent 8-symbol string the same way
+// EncodeCashaddrForNetwork would, but with no data payload.
+func TestValidCashaddrRejectsDegenerateEmptyPayload(t *testing.T) {
+	prefix := "bitcoincash"
+	expanded := append(prefixExpand(prefix), make([]byte, 8)...)
+	mod := polymod(expanded) ^ 1
+	var addr strings.Builder
+	addr.WriteString(prefix + ":")
+	for i := 0; i < 8; i++ {
+		addr.WriteByte(cashCharset[byte((mod>>uint(5*(7-i)))&31)])
+	}
+	if ValidCashaddr(addr.String()) {
+		t.Fatalf("degenerate zero-data payload should not be a valid address: %s", addr.String())
 	}
 }

@@ -92,12 +92,22 @@ func AnchorCommitment(anchor *ProofAnchor) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func anchorText(anchor *ProofAnchor) string {
-	commitment := AnchorCommitment(anchor)
+func anchorTextFromCommitment(commitment string) string {
 	if commitment == "" {
 		return "anchor:none"
 	}
 	return "anchor:" + commitment
+}
+
+// buildClaim deterministically reconstructs the exact sentence NewProof
+// signs, from the structured fields alone (using the anchor commitment
+// rather than the raw anchor, since GetProof redacts the raw anchor to nil
+// until the owner reveals it, while the commitment always stays present).
+// VerifyProof uses this to confirm the structured fields actually match what
+// was signed, instead of trusting them just because they ride alongside a
+// signature that only covers a separate free-text field.
+func buildClaim(subject string, threshold int64, exp time.Time, anchorCommitment string) string {
+	return "holds at least " + strconv.FormatInt(threshold, 10) + " for " + subject + " until " + exp.Format(time.RFC3339) + " " + anchorTextFromCommitment(anchorCommitment)
 }
 
 // VerifyAnchor checks a revealed anchor against the commitment inside the
@@ -117,7 +127,8 @@ func (s *Signer) NewProof(subject string, threshold int64, days int, anchor *Pro
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	exp := time.Now().UTC().Add(time.Duration(days) * 24 * time.Hour)
-	claim := "holds at least " + strconv.FormatInt(threshold, 10) + " for " + subject + " until " + exp.Format(time.RFC3339) + " " + anchorText(anchor)
+	commitment := AnchorCommitment(anchor)
+	claim := buildClaim(subject, threshold, exp, commitment)
 	sig := ed25519.Sign(s.priv, []byte(claim))
 	return &DisclosureProof{
 		ID:                "DP_" + base64.RawURLEncoding.EncodeToString(b),
@@ -127,7 +138,7 @@ func (s *Signer) NewProof(subject string, threshold int64, days int, anchor *Pro
 		Signature:         base64.RawURLEncoding.EncodeToString(sig),
 		PublicKey:         base64.RawURLEncoding.EncodeToString(s.pub),
 		SignerFingerprint: s.Fingerprint(),
-		AnchorCommitment:  AnchorCommitment(anchor),
+		AnchorCommitment:  commitment,
 		Anchor:            anchor,
 		Claim:             claim,
 	}
@@ -138,6 +149,16 @@ func (s *Signer) NewProof(subject string, threshold int64, days int, anchor *Pro
 // verifier trusts the key or the anchor.
 func VerifyProof(p *DisclosureProof) bool {
 	if p == nil {
+		return false
+	}
+	// The signature only ever covers p.Claim. Subject/Threshold/ExpiresAt/
+	// AnchorCommitment ride alongside it in the same JSON object purely for
+	// display, so without this check someone holding a validly-signed proof
+	// could edit those display fields (bump the threshold, change the
+	// subject, extend the expiry) while leaving Claim and Signature
+	// untouched: the signature would still verify, showing a cryptographically
+	// "valid" signature next to a false claim.
+	if p.Claim != buildClaim(p.Subject, p.Threshold, p.ExpiresAt, p.AnchorCommitment) {
 		return false
 	}
 	pub, err := base64.RawURLEncoding.DecodeString(p.PublicKey)

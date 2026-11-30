@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
 	"time"
 )
 
@@ -33,7 +32,8 @@ func NewProof(signer ProofSigner, subject string, threshold int64, days int, anc
 	b := make([]byte, 8)
 	_, _ = rand.Read(b)
 	exp := time.Now().UTC().Add(time.Duration(days) * 24 * time.Hour)
-	claim := "holds at least " + strconv.FormatInt(threshold, 10) + " for " + subject + " until " + exp.Format(time.RFC3339) + " " + anchorText(anchor)
+	commitment := AnchorCommitment(anchor)
+	claim := buildClaim(subject, threshold, exp, commitment)
 	signature, err := signer.Sign(claim)
 	if err != nil {
 		return nil, err
@@ -46,7 +46,7 @@ func NewProof(signer ProofSigner, subject string, threshold int64, days int, anc
 		Signature:         signature,
 		PublicKey:         signer.PublicKeyBase64(),
 		SignerFingerprint: signer.Fingerprint(),
-		AnchorCommitment:  AnchorCommitment(anchor),
+		AnchorCommitment:  commitment,
 		Anchor:            anchor,
 		Claim:             claim,
 	}, nil

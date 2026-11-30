@@ -92,7 +92,14 @@ async function encryptRows(rows, passphrase) {
 export function createHandler(options = {}) {
   const baseUrl = String(options.baseUrl || process.env.PAGOR_API_BASE || 'https://api.usepagor.xyz').replace(/\/$/, '');
   const token = options.token || process.env.PAGOR_API_TOKEN || '';
-  const maxAmount = Number(options.maxAmount || process.env.PAGOR_MCP_MAX_AMOUNT || 100000);
+  const maxAmountRaw = Number(options.maxAmount || process.env.PAGOR_MCP_MAX_AMOUNT || 100000);
+  // A misconfigured (non-numeric) PAGOR_MCP_MAX_AMOUNT would make maxAmount
+  // NaN, and `args.amount > NaN` is always false -- the "hard spending
+  // ceiling" would silently stop enforcing instead of refusing to start.
+  if (!Number.isFinite(maxAmountRaw) || maxAmountRaw <= 0) {
+    throw new Error('PAGOR_MCP_MAX_AMOUNT must be a positive number');
+  }
+  const maxAmount = maxAmountRaw;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
 
   async function call(path, method, body) {
