@@ -1,12 +1,8 @@
-// Time-aware greeting. The timezone and local time are read in the browser
-// with Intl. They are never sent to the Pagor API.
+// Time-aware greeting. The local time is read in the browser with Date.
+// Nothing is sent to the Pagor API.
 
 const greetingEl = document.getElementById('welcome-greeting');
 if (greetingEl) {
-  const dateEl = document.getElementById('welcome-date');
-  const timeEl = document.getElementById('welcome-time');
-  const zoneEl = document.getElementById('welcome-zone');
-
   let name = '';
   try { name = localStorage.getItem('edj_name') || ''; } catch (error) {}
 
@@ -26,26 +22,14 @@ if (greetingEl) {
   };
 
   const render = () => {
-    const now = new Date();
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
-    let shortZone = '';
-    try {
-      shortZone = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' })
-        .formatToParts(now)
-        .find((part) => part.type === 'timeZoneName')?.value || '';
-    } catch (error) {}
-
-    greetingEl.textContent = greetingFor(now.getHours()) + (name ? ', ' + firstName(name) : '') + '.';
-    if (dateEl) dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-    if (timeEl) timeEl.textContent = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    if (zoneEl) zoneEl.textContent = [shortZone, zone].filter(Boolean).join(' · ');
+    const hour = new Date().getHours();
+    greetingEl.textContent = greetingFor(hour) + (name ? ', ' + firstName(name) : '') + '.';
   };
 
   render();
-  window.setInterval(render, 30000);
+  window.setInterval(render, 60000);
 
-  // The name may not be cached yet. Read it from the existing session and
-  // refresh the greeting once it arrives.
+  // The name may not be cached yet. Read it from the existing session once.
   if (!name) {
     try {
       const token = localStorage.getItem('edj_session');
