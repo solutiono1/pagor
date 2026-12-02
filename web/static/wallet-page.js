@@ -15,7 +15,6 @@ if (list) {
   const rows = new Map();
   const totalEl = document.getElementById('wallet-total');
   const totalNote = document.getElementById('wallet-total-note');
-  const assetsEl = document.getElementById('wallet-assets');
   const historyEl = document.getElementById('wallet-history');
   const actionResult = document.getElementById('wallet-action-result');
   let renderId = 0;
@@ -87,36 +86,6 @@ if (list) {
     refs.button.onclick = handler;
   };
 
-  const renderAssets = (assets) => {
-    assetsEl.textContent = '';
-    if (assets.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'record-note';
-      empty.textContent = 'Connect or import a wallet to see balances.';
-      assetsEl.appendChild(empty);
-      return;
-    }
-    for (const asset of assets) {
-      const row = document.createElement('div');
-      row.className = 'asset-row';
-      const symbol = document.createElement('span');
-      symbol.className = 'asset-symbol';
-      symbol.textContent = asset.symbol;
-      const copy = document.createElement('div');
-      copy.className = 'asset-copy';
-      const amount = document.createElement('b');
-      amount.textContent = asset.display + ' ' + asset.symbol;
-      const chain = document.createElement('small');
-      chain.textContent = asset.chain;
-      copy.append(amount, chain);
-      const usd = document.createElement('span');
-      usd.className = 'asset-usd';
-      usd.textContent = money(asset.usd);
-      row.append(symbol, copy, usd);
-      assetsEl.appendChild(row);
-    }
-  };
-
   const refresh = async () => {
     const id = ++renderId;
     const assets = [];
@@ -175,15 +144,41 @@ if (list) {
         continue;
       }
 
-      refs.status.textContent = 'Connected';
-      setButton(refs, 'Disconnect', async () => {
-        try {
-          await adapter.disconnect();
-          refresh();
-        } catch (error) {
-          refs.status.textContent = error?.message || 'Could not disconnect.';
+      if (adapter.pagorKeyStored) {
+        // Viewing the address/balance never needs the passphrase -- only
+        // signing a send does. Offer "Unlock" rather than "Disconnect" when
+        // locked; forgetting the key from this device is a deliberate
+        // action that belongs in the Pagor wallet card below, not a casual
+        // button next to a balance row. Unlocking is shared across every
+        // Pagor-held key (one passphrase field down in that card).
+        if (adapter.unlocked) {
+          refs.status.textContent = 'Unlocked';
+          setButton(refs, 'Lock', () => {
+            if (typeof window !== 'undefined' && window.PagorWalletKit) window.PagorWalletKit.lock();
+            if (typeof window !== 'undefined' && window.PagorEvmKit) window.PagorEvmKit.lock();
+            refresh();
+          });
+        } else {
+          refs.status.textContent = 'Locked';
+          setButton(refs, 'Unlock', () => {
+            const el = document.getElementById('kit-pass');
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.focus();
+            }
+          });
         }
-      });
+      } else {
+        refs.status.textContent = 'Connected';
+        setButton(refs, 'Disconnect', async () => {
+          try {
+            await adapter.disconnect();
+            refresh();
+          } catch (error) {
+            refs.status.textContent = error?.message || 'Could not disconnect.';
+          }
+        });
+      }
 
       try {
         if (chain.id === 'bch') {
@@ -240,7 +235,6 @@ if (list) {
       totalNote.textContent = connected === 0
         ? 'Connect or import a wallet to see your balance.'
         : 'Estimated across ' + connected + ' connected chain' + (connected === 1 ? '' : 's') + '.';
-      renderAssets(assets);
     };
     if (id !== renderId) return;
     updateTotals();
@@ -338,18 +332,6 @@ if (list) {
   };
 
   const sendBtn = document.getElementById('wallet-send');
-  const receiveBtn = document.getElementById('wallet-receive');
-  if (receiveBtn) {
-    receiveBtn.addEventListener('click', () => {
-      const connected = liveChains.filter((chain) => adapters.get(chain.id).connected);
-      if (connected.length === 0) {
-        actionResult.textContent = 'Connect or import a wallet first.';
-        return;
-      }
-      const first = adapters.get(connected[0].id);
-      actionResult.textContent = connected[0].name + ' address: ' + first.address;
-    });
-  }
   const sendPanel = document.getElementById('wallet-send-panel');
   const sendTo = document.getElementById('send-to');
   const sendAmount = document.getElementById('send-amount');
@@ -375,7 +357,16 @@ if (list) {
     sendBtn.addEventListener('click', () => {
       const bch = adapters.get('bch');
       if (!bch || !bch.connected) {
-        actionResult.textContent = 'Unlock or import a BCH wallet to send.';
+        actionResult.textContent = 'Set up a BCH wallet first.';
+        return;
+      }
+      if (!bch.unlocked) {
+        actionResult.textContent = 'Unlock your Pagor wallet to send.';
+        const el = document.getElementById('kit-pass');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus();
+        }
         return;
       }
       actionResult.textContent = '';

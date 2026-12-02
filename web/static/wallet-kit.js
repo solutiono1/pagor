@@ -3,42 +3,9 @@
 // passphrase, and stored only as ciphertext. Pagor never receives the key or
 // the passphrase. The public address is linked to the account.
 
+import { randomBytes, encryptRecord, decryptRecord } from './crypto-kit.js';
+
 const STORE_KEY = 'pagor_wallet_v1';
-const ITERATIONS = 210000;
-
-function bytesToB64(bytes) {
-  let out = '';
-  for (const b of bytes) out += String.fromCharCode(b);
-  return btoa(out);
-}
-
-function b64ToBytes(text) {
-  const raw = atob(text);
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
-function randomBytes(length) {
-  return crypto.getRandomValues(new Uint8Array(length));
-}
-
-async function deriveKey(passphrase, salt) {
-  const material = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(passphrase),
-    'PBKDF2',
-    false,
-    ['deriveKey']
-  );
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' },
-    material,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
-}
 
 async function module() {
   return import('/static/vendor/bch.js');
@@ -64,24 +31,12 @@ export function storedAddress() {
   return stored()?.address || null;
 }
 
+export function isUnlocked() {
+  return Boolean(typeof window !== 'undefined' && window.PagorKeyWallet && window.PagorKeyWallet.connected);
+}
+
 async function storeWif(wif, passphrase, info) {
-  const salt = randomBytes(16);
-  const iv = randomBytes(12);
-  const key = await deriveKey(passphrase, salt);
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
-    key,
-    new TextEncoder().encode(wif)
-  );
-  const record = {
-    v: 1,
-    address: info.address,
-    network: info.network,
-    salt: bytesToB64(salt),
-    iv: bytesToB64(iv),
-    data: bytesToB64(new Uint8Array(ciphertext)),
-    createdAt: new Date().toISOString()
-  };
+  const record = await encryptRecord(wif, passphrase, { address: info.address, network: info.network });
   localStorage.setItem(STORE_KEY, JSON.stringify(record));
 
   const { importWif } = await import('./key-import.js');
@@ -123,20 +78,7 @@ export async function importAndStore(wif, passphrase) {
 export async function unlock(passphrase) {
   const record = stored();
   if (!record) throw new Error('No Pagor wallet on this device.');
-  const salt = b64ToBytes(record.salt);
-  const iv = b64ToBytes(record.iv);
-  const key = await deriveKey(passphrase, salt);
-  let plaintext;
-  try {
-    plaintext = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv },
-      key,
-      b64ToBytes(record.data)
-    );
-  } catch (error) {
-    throw new Error('Wrong passphrase.');
-  }
-  const wif = new TextDecoder().decode(plaintext);
+  const wif = await decryptRecord(record, passphrase);
   const { importWif } = await import('./key-import.js');
   await importWif(wif);
   return record.address;
@@ -145,15 +87,7 @@ export async function unlock(passphrase) {
 export async function backup(passphrase) {
   const record = stored();
   if (!record) throw new Error('No Pagor wallet on this device.');
-  const salt = b64ToBytes(record.salt);
-  const iv = b64ToBytes(record.iv);
-  const key = await deriveKey(passphrase, salt);
-  try {
-    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, b64ToBytes(record.data));
-    return new TextDecoder().decode(plaintext);
-  } catch (error) {
-    throw new Error('Wrong passphrase.');
-  }
+  return decryptRecord(record, passphrase);
 }
 
 export function lock() {
@@ -168,5 +102,5 @@ export function remove() {
 }
 
 if (typeof window !== 'undefined') {
-  window.PagorWalletKit = { hasWallet, storedAddress, create, importAndStore, unlock, backup, lock, remove };
+  window.PagorWalletKit = { hasWallet, storedAddress, isUnlocked, create, importAndStore, unlock, backup, lock, remove };
 }

@@ -60,6 +60,82 @@ function utf8Hex(text) {
     .join('');
 }
 
+// Direct JSON-RPC against the chain's own public endpoint. Used by the
+// Pagor-held key path, which has no injected provider to go through: a
+// balance or a signed transaction only ever needs the chain's RPC, never a
+// browser wallet extension.
+export async function rpcRequest(rpcUrl, method, params) {
+  const res = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: params || [] })
+  });
+  const body = await res.json();
+  if (body.error) throw new Error(body.error.message || 'RPC error');
+  return body.result;
+}
+
+export async function getBalanceViaRpc(config, address) {
+  const nativeHex = await rpcRequest(config.rpcUrl, 'eth_getBalance', [address, 'latest']);
+  const nativeValue = hexToBigInt(nativeHex);
+  const native = {
+    symbol: config.nativeCurrency.symbol,
+    decimals: config.nativeCurrency.decimals,
+    value: nativeValue,
+    display: formatUnits(nativeValue, config.nativeCurrency.decimals)
+  };
+
+  let stable = null;
+  if (config.stable.native) {
+    stable = { symbol: config.stable.symbol, decimals: config.stable.decimals, value: nativeValue, display: native.display };
+  } else if (config.stable.address) {
+    try {
+      const result = await rpcRequest(config.rpcUrl, 'eth_call', [{ to: config.stable.address, data: balanceOfData(address) }, 'latest']);
+      const value = hexToBigInt(result);
+      stable = { symbol: config.stable.symbol, decimals: config.stable.decimals, value, display: formatUnits(value, config.stable.decimals) };
+    } catch (error) {
+      stable = null;
+    }
+  }
+  return { chain: config.id, address, native, stable };
+}
+
+// Fetches a reasonable fee suggestion and the current nonce, then returns a
+// transaction ready to sign. gasLimit is estimated unless the caller
+// supplies one (useful for a simple native-asset send where 21000 is known
+// to be enough).
+export async function prepareTransaction(config, { from, to, value, data, gasLimit }) {
+  const [nonceHex, block, priorityHex] = await Promise.all([
+    rpcRequest(config.rpcUrl, 'eth_getTransactionCount', [from, 'pending']),
+    rpcRequest(config.rpcUrl, 'eth_getBlockByNumber', ['latest', false]),
+    rpcRequest(config.rpcUrl, 'eth_maxPriorityFeePerGas', []).catch(() => '0x3b9aca00') // 1 gwei fallback
+  ]);
+  const baseFee = hexToBigInt(block.baseFeePerGas || '0x0');
+  const priority = hexToBigInt(priorityHex);
+  const maxPriorityFeePerGas = priority;
+  const maxFeePerGas = baseFee * 2n + priority;
+
+  const txForEstimate = { from, to, value: value ? '0x' + BigInt(value).toString(16) : '0x0', data: data || '0x' };
+  const estimatedGas = gasLimit
+    ? BigInt(gasLimit)
+    : hexToBigInt(await rpcRequest(config.rpcUrl, 'eth_estimateGas', [txForEstimate]));
+
+  return {
+    chainId: config.chainId,
+    nonce: hexToBigInt(nonceHex),
+    maxPriorityFeePerGas,
+    maxFeePerGas,
+    gasLimit: estimatedGas,
+    to,
+    value: value ? BigInt(value) : 0n,
+    data: data || '0x'
+  };
+}
+
+export async function broadcastViaRpc(config, rawTx) {
+  return rpcRequest(config.rpcUrl, 'eth_sendRawTransaction', [rawTx]);
+}
+
 function remember(address, chain) {
   try {
     localStorage.setItem(ADDRESS_KEY, address);

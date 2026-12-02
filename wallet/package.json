@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild crypto.js --bundle --format=esm --outfile=../web/static/vendor/bch.js --minify"
+    "build": "esbuild crypto.js --bundle --format=esm --outfile=../web/static/vendor/bch.js --minify && esbuild evm.js --bundle --format=esm --outfile=../web/static/vendor/evm.js --minify"
   },
   "dependencies": {
-    "@bitauth/libauth": "^3.1.0-next.8"
+    "@bitauth/libauth": "^3.1.0-next.8",
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

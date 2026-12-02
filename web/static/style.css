@@ -267,7 +267,6 @@
 [hidden]{display:none!important}
 .claim-review{margin-top:16px;padding:14px;border:1px solid var(--hair);border-radius:12px;background:#F7F8FA}
 .claim-review p{font-size:13px;line-height:1.5;margin-bottom:12px;color:var(--black)}
-.balance-figure{font:600 26px 'Nunito Sans',Inter,sans-serif;color:var(--black);margin:10px 0 14px;word-break:break-all}
 .claim-note{font-size:12px;line-height:1.5;color:#8A93A0;margin-top:10px;word-break:break-all}
 .claim-note[data-tone="ok"]{color:var(--blue)}
 .claim-note[data-tone="error"]{color:#B23A3A;font-weight:700}
@@ -579,9 +578,6 @@ html,body{max-width:100%;overflow-x:clip}
 .home .get-phone::after{content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);width:92px;height:26px;background:#0B0B0C;border-radius:0 0 16px 16px;z-index:2}
 @media(max-width:640px){.home .get-phone{width:260px!important;height:530px!important;border-radius:38px!important}.home .get-phone-screen{border-radius:30px!important}}
 
-.balance-figure{word-break:normal;overflow-wrap:break-word}
-@media(max-width:640px){.balance-figure{font-size:22px;line-height:1.25}}
-
 /* Mobile: the fixed footer reveal does not fit a small viewport. Let it flow. */
 @media(max-width:760px){
  .home{padding-bottom:0}
@@ -777,14 +773,6 @@ html,body{max-width:100%;overflow-x:clip}
 .wallet-top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .wallet-total{font:600 42px 'Nunito Sans',Inter,sans-serif;letter-spacing:-.04em;color:var(--black);margin:6px 0 4px}
 .wallet-actions{display:flex;gap:8px;flex-wrap:wrap}
-.wallet-assets{display:grid;gap:0;margin-top:6px}
-.asset-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--hair)}
-.asset-row:first-child{border-top:0}
-.asset-symbol{width:34px;height:34px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:600 10px Inter;color:var(--black);flex:none}
-.asset-copy{display:grid;gap:2px;flex:1;min-width:0}
-.asset-copy b{font:500 14px Inter;color:var(--black)}
-.asset-copy small{font:11px Inter;color:var(--muted)}
-.asset-usd{font:500 12px 'JetBrains Mono',monospace;color:var(--black);flex:none}
 .wallet-history{display:grid}
 @media(max-width:620px){.wallet-total{font-size:34px}.wallet-actions{width:100%}}
 
@@ -842,3 +830,7 @@ html,body{max-width:100%;overflow-x:clip}
 .hero h1,.hero .sub{text-shadow:0 2px 24px rgba(0,0,0,.32)}
 
 .footer-word{background:linear-gradient(180deg,#1E3A8A 0%,#0B1220 78%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.chain-pick{display:grid;gap:10px;margin-bottom:16px}
+.chain-pick label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--black);padding:10px 12px;border:1px solid var(--hair);border-radius:10px}
+.chain-pick input[type="checkbox"]{width:16px;height:16px}
