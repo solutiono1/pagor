@@ -5,7 +5,6 @@
 import { CHAINS } from './chains.js';
 import { adapterFor, supportedChains } from './wallet-adapter.js';
 import { aggregateBalance } from './balance.js';
-import { hasWallet as hasStoredWallet } from './wallet-kit.js';
 
 const list = document.getElementById('chain-list');
 if (list) {
@@ -76,7 +75,7 @@ if (list) {
 
       row.append(main, actions);
       list.appendChild(row);
-      rows.set(chain.id, { row, status, address, balance, button });
+      rows.set(chain.id, { row, status, address, balance, button, actions });
     }
   };
 
@@ -97,88 +96,24 @@ if (list) {
       refs.address.textContent = '';
       refs.balance.textContent = '';
       refs.status.textContent = '';
+      refs.actions.style.display = 'none';
       refs.row.dataset.supported = 'true';
 
-      if (!adapter.connected) {
-        refs.status.textContent = 'Not connected';
-        if (chain.id === 'bch') {
-          const hasStored = hasStoredWallet();
-          setButton(refs, hasStored ? 'Unlock' : 'Set up a wallet', () => {
-            if (hasStored) {
-              const el = document.getElementById('kit-pass');
-              if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                el.focus();
-              }
-            } else {
-              location.href = '/onboarding';
-            }
-          });
-        } else {
-          setButton(refs, 'Connect', async () => {
-            refs.status.textContent = 'Opening wallet...';
-            try {
-              await adapter.connect();
-              refresh();
-            } catch (error) {
-              refs.status.textContent = error?.message || 'Could not connect.';
-            }
-          });
-        }
+      // One Pagor wallet, every chain it supports. A chain row is never
+      // something to individually "connect" or "unlock" -- it just shows
+      // the address and balance this device's Pagor wallet already has on
+      // that chain. The one passphrase prompt lives at Send time, not here.
+      if (!adapter.pagorKeyStored) {
+        refs.status.textContent = 'Not set up yet';
+        refs.actions.style.display = '';
+        setButton(refs, 'Add', () => {
+          const el = document.getElementById('kit-missing');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
         continue;
       }
 
       refs.address.textContent = adapter.address || '';
-      const onChain = chain.kind === 'evm' ? adapter.onChain : true;
-      if (!onChain) {
-        refs.status.textContent = 'Wallet is on another network';
-        setButton(refs, 'Switch to ' + chain.name, async () => {
-          refs.status.textContent = 'Switching...';
-          try {
-            await adapter.connect();
-            refresh();
-          } catch (error) {
-            refs.status.textContent = error?.message || 'Could not switch.';
-          }
-        });
-        continue;
-      }
-
-      if (adapter.pagorKeyStored) {
-        // Viewing the address/balance never needs the passphrase -- only
-        // signing a send does. Offer "Unlock" rather than "Disconnect" when
-        // locked; forgetting the key from this device is a deliberate
-        // action that belongs in the Pagor wallet card below, not a casual
-        // button next to a balance row. Unlocking is shared across every
-        // Pagor-held key (one passphrase field down in that card).
-        if (adapter.unlocked) {
-          refs.status.textContent = 'Unlocked';
-          setButton(refs, 'Lock', () => {
-            if (typeof window !== 'undefined' && window.PagorWalletKit) window.PagorWalletKit.lock();
-            if (typeof window !== 'undefined' && window.PagorEvmKit) window.PagorEvmKit.lock();
-            refresh();
-          });
-        } else {
-          refs.status.textContent = 'Locked';
-          setButton(refs, 'Unlock', () => {
-            const el = document.getElementById('kit-pass');
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.focus();
-            }
-          });
-        }
-      } else {
-        refs.status.textContent = 'Connected';
-        setButton(refs, 'Disconnect', async () => {
-          try {
-            await adapter.disconnect();
-            refresh();
-          } catch (error) {
-            refs.status.textContent = error?.message || 'Could not disconnect.';
-          }
-        });
-      }
 
       try {
         if (chain.id === 'bch') {
