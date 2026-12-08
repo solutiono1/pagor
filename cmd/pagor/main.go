@@ -121,6 +121,7 @@ func main() {
 	}
 	mux.HandleFunc("GET /link/new", serve("link/new.html"))
 	mux.HandleFunc("GET /payroll/new", serve("payroll/new.html"))
+	mux.HandleFunc("GET /payroll/{id}", serve("app.html"))
 	mux.HandleFunc("GET /proof/new", serve("proof/new.html"))
 	mux.HandleFunc("GET /proof/{id}", serve("proof/view.html"))
 	mux.HandleFunc("GET /l/{id}", serve("l/claim.html"))

@@ -9,6 +9,7 @@ if (form) {
   const token = localStorage.getItem('pagor_session');
   const result = document.getElementById('pay-result');
   const summary = document.getElementById('pay-summary');
+  const payLink = document.getElementById('pay-link');
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -33,11 +34,16 @@ if (form) {
       const blob = await saved.json();
       const plain = await decryptRows(blob, passphrase);
       const total = plain.reduce((sum, row) => sum + row.amount, 0);
-      result.style.display = 'block';
+      result.hidden = false;
       summary.textContent = plain.length + ' recipients · total ' + total + ' sats · encrypted id ' + data.id;
+      if (payLink) {
+        payLink.href = '/payroll/' + data.id;
+        payLink.hidden = false;
+      }
     } catch (error) {
+      if (payLink) payLink.hidden = true;
       summary.textContent = error?.message || 'Could not prepare the payroll.';
-      result.style.display = 'block';
+      result.hidden = false;
     }
   });
 }

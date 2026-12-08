@@ -54,6 +54,26 @@ function balanceOfData(address) {
   return '0x70a08231' + clean.padStart(64, '0');
 }
 
+// Inverse of formatUnits: turns a human-entered decimal string ("12.5") into
+// the integer minor-unit amount a transaction actually carries.
+export function parseUnits(amountStr, decimals) {
+  const trimmed = String(amountStr).trim();
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) throw new Error('Enter a valid amount.');
+  const [whole, fraction = ''] = trimmed.split('.');
+  if (fraction.length > decimals) throw new Error('Too many decimal places for this asset.');
+  const paddedFraction = fraction.padEnd(decimals, '0');
+  return BigInt(whole) * 10n ** BigInt(decimals) + BigInt(paddedFraction || '0');
+}
+
+// Call data for an ERC-20 transfer(address,uint256) -- used to send a token
+// like Base's USDC, where the asset lives in a contract rather than as the
+// chain's native currency.
+export function erc20TransferData(to, amountMinor) {
+  const clean = String(to).toLowerCase().replace(/^0x/, '');
+  if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error('Invalid recipient address.');
+  return '0xa9059cbb' + clean.padStart(64, '0') + BigInt(amountMinor).toString(16).padStart(64, '0');
+}
+
 function utf8Hex(text) {
   return '0x' + Array.from(new TextEncoder().encode(text))
     .map((byte) => byte.toString(16).padStart(2, '0'))

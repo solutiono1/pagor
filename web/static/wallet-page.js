@@ -2,9 +2,10 @@
 // account activity. Balances are read in the browser and never sent to the
 // Pagor API. Only chains with a working adapter are shown.
 
-import { CHAINS } from './chains.js';
+import { CHAINS, chainById } from './chains.js';
 import { adapterFor, supportedChains } from './wallet-adapter.js';
 import { aggregateBalance } from './balance.js';
+import { EVM_CHAINS, parseUnits, erc20TransferData } from './evm-wallet.js';
 
 const list = document.getElementById('chain-list');
 if (list) {
@@ -188,11 +189,11 @@ if (list) {
   // payment can only be recorded on the device that broadcast it. This is a
   // local-only log of this browser's own successful broadcasts, merged with
   // the server-known link/payroll/proof history below.
-  function recordSentTx(txid, to, amountSats) {
+  function recordSentTx(txid, to, chainId, symbol, amountDisplay) {
     try {
       const raw = localStorage.getItem(SENT_LOG_KEY);
       const log = raw ? JSON.parse(raw) : [];
-      log.unshift({ type: 'sent', txid, to, amountSats, createdAt: new Date().toISOString() });
+      log.unshift({ type: 'sent', txid, to, chainId, symbol, amountDisplay, createdAt: new Date().toISOString() });
       localStorage.setItem(SENT_LOG_KEY, JSON.stringify(log.slice(0, 50)));
     } catch (error) {}
   }
@@ -231,7 +232,7 @@ if (list) {
     }
     const sent = sentTxLog().map((item) => ({
       type: 'sent',
-      title: 'Sent ' + (Number(item.amountSats) / 100000000).toFixed(8) + ' BCH',
+      title: 'Sent ' + (item.amountDisplay || (Number(item.amountSats) / 100000000).toFixed(8)) + ' ' + (item.symbol || 'BCH'),
       detail: 'To ' + item.to,
       createdAt: item.createdAt
     }));
@@ -268,6 +269,8 @@ if (list) {
 
   const sendBtn = document.getElementById('wallet-send');
   const sendPanel = document.getElementById('wallet-send-panel');
+  const sendChain = document.getElementById('send-chain');
+  const sendAmountLabel = document.getElementById('send-amount-label');
   const sendTo = document.getElementById('send-to');
   const sendAmount = document.getElementById('send-amount');
   const sendSummary = document.getElementById('send-summary');
@@ -275,35 +278,55 @@ if (list) {
   const sendBroadcast = document.getElementById('send-broadcast');
   const sendReviewBtn = document.getElementById('send-review');
   const sendClose = document.getElementById('send-close');
-  let review = null;
-  let built = null;
+  let pendingSend = null; // { chainId, review?, partialTx?, symbol, amountDisplay }
   let signed = null;
 
   const resetSend = () => {
-    review = null;
-    built = null;
+    pendingSend = null;
     signed = null;
     if (sendSummary) sendSummary.textContent = '';
     if (sendSign) sendSign.hidden = true;
     if (sendBroadcast) sendBroadcast.hidden = true;
   };
 
+  const syncSendChainOptions = () => {
+    if (!sendChain) return;
+    const connected = liveChains.filter((chain) => adapters.get(chain.id)?.connected);
+    sendChain.textContent = '';
+    for (const chain of connected) {
+      const option = document.createElement('option');
+      option.value = chain.id;
+      option.textContent = chain.name;
+      sendChain.appendChild(option);
+    }
+    syncAmountLabel();
+  };
+
+  const syncAmountLabel = () => {
+    if (!sendAmountLabel || !sendChain) return;
+    const chain = chainById(sendChain.value);
+    sendAmountLabel.textContent = chain && chain.id !== 'bch'
+      ? 'Amount (' + chain.stables[0] + ')'
+      : 'Amount (BCH)';
+  };
+
+  if (sendChain) sendChain.addEventListener('change', syncAmountLabel);
+
   if (sendBtn) {
     sendBtn.addEventListener('click', async () => {
-      const bch = adapters.get('bch');
-      if (!bch || !bch.connected) {
-        actionResult.textContent = 'Set up a BCH wallet first.';
+      const anyConnected = liveChains.some((chain) => adapters.get(chain.id)?.connected);
+      if (!anyConnected) {
+        actionResult.textContent = 'Set up a wallet first.';
         return;
       }
-      if (!bch.unlocked) {
-        if (!window.PagorUnlock) {
-          actionResult.textContent = 'Unlock your Pagor wallet to send.';
-          return;
-        }
-        const unlocked = await window.PagorUnlock.request('Enter your passphrase to sign and send.');
-        if (!unlocked || !bch.unlocked) return;
+      if (!window.PagorUnlock) {
+        actionResult.textContent = 'Unlock your Pagor wallet to send.';
+        return;
       }
+      const unlocked = await window.PagorUnlock.request('Enter your passphrase to sign and send.');
+      if (!unlocked) return;
       actionResult.textContent = '';
+      syncSendChainOptions();
       if (sendPanel) {
         sendPanel.hidden = false;
         sendTo?.focus();
@@ -318,20 +341,38 @@ if (list) {
   }
   if (sendReviewBtn) {
     sendReviewBtn.addEventListener('click', async () => {
+      const chainId = sendChain?.value;
+      const adapter = adapters.get(chainId);
       const to = sendTo?.value.trim();
-      const amount = Number(sendAmount?.value);
-      if (!to || !amount || amount <= 0) {
-        sendSummary.textContent = 'Enter a destination and an amount.';
+      const amountStr = sendAmount?.value.trim();
+      if (!adapter || !adapter.connected) {
+        sendSummary.textContent = 'Set up that chain first.';
         return;
       }
-      if (!window.PagorSigner) {
-        sendSummary.textContent = 'Signer is not loaded. Reload the page.';
+      if (!to || !amountStr) {
+        sendSummary.textContent = 'Enter a destination and an amount.';
         return;
       }
       sendSummary.textContent = 'Reviewing...';
       try {
-        review = await window.PagorSigner.review({ to, amountSats: Math.round(amount * 100000000) });
-        sendSummary.textContent = review.summary;
+        if (chainId === 'bch') {
+          if (!window.PagorSigner) throw new Error('Signer is not loaded. Reload the page.');
+          const amountSats = Math.round(Number(amountStr) * 100000000);
+          if (!amountSats || amountSats <= 0) throw new Error('Enter an amount greater than zero.');
+          const review = await window.PagorSigner.review({ to, amountSats });
+          pendingSend = { chainId, review, symbol: 'BCH', amountDisplay: amountStr };
+          sendSummary.textContent = review.summary;
+        } else {
+          const config = EVM_CHAINS[chainId];
+          const decimals = config.stable.decimals;
+          const amountMinor = parseUnits(amountStr, decimals);
+          if (amountMinor <= 0n) throw new Error('Enter an amount greater than zero.');
+          const partialTx = config.stable.native
+            ? { to, value: amountMinor }
+            : { to: config.stable.address, value: 0n, data: erc20TransferData(to, amountMinor) };
+          pendingSend = { chainId, partialTx, symbol: config.stable.symbol, amountDisplay: amountStr };
+          sendSummary.textContent = 'Send ' + amountStr + ' ' + config.stable.symbol + ' to ' + to + ' on ' + chainById(chainId).name + '. Nothing is signed yet.';
+        }
         sendSign.hidden = false;
         sendBroadcast.hidden = true;
       } catch (error) {
@@ -341,11 +382,17 @@ if (list) {
   }
   if (sendSign) {
     sendSign.addEventListener('click', async () => {
-      if (!review) return;
+      if (!pendingSend) return;
+      const adapter = adapters.get(pendingSend.chainId);
       sendSummary.textContent = 'Signing locally...';
       try {
-        built = await window.PagorSigner.build(review);
-        signed = await window.PagorSigner.sign(review, built);
+        if (pendingSend.chainId === 'bch') {
+          const built = await window.PagorSigner.build(pendingSend.review);
+          signed = await adapter.signTransaction(pendingSend.review, built);
+        } else {
+          const result = await adapter.signTransaction(pendingSend.partialTx);
+          signed = result.rawTx;
+        }
         sendSummary.textContent = 'Signed. Nothing has been broadcast. Review and broadcast when ready.';
         sendSign.hidden = true;
         sendBroadcast.hidden = false;
@@ -356,15 +403,17 @@ if (list) {
   }
   if (sendBroadcast) {
     sendBroadcast.addEventListener('click', async () => {
-      if (!signed) return;
+      if (!signed || !pendingSend) return;
+      const adapter = adapters.get(pendingSend.chainId);
       sendSummary.textContent = 'Broadcasting...';
       try {
-        const txid = await window.PagorSigner.broadcast(signed);
+        const txid = await adapter.broadcast(signed);
         sendSummary.textContent = 'Broadcast: ' + txid;
         sendBroadcast.hidden = true;
-        recordSentTx(txid, sendTo?.value.trim(), Math.round(Number(sendAmount?.value) * 100000000));
+        recordSentTx(txid, sendTo?.value.trim(), pendingSend.chainId, pendingSend.symbol, pendingSend.amountDisplay);
         renderHistory();
         signed = null;
+        pendingSend = null;
       } catch (error) {
         sendSummary.textContent = error?.message || 'Broadcast failed.';
       }
