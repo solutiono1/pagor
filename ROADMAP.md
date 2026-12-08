@@ -29,6 +29,21 @@ architecture rework session. Checked items are done, verified live, and on
 - [x] Removed the Portfolio "Your balance" card and the Wallet tab's
       redundant "Balances" card and "Receive" button (all dead duplication
       once the above landed).
+- [x] **Payroll: real signing and broadcast.** `/payroll/{id}` is now a
+      real review-and-pay page. For the private (client-encrypted) payroll
+      the app's own upload form creates, it decrypts locally with the
+      payroll's own encryption passphrase, then signs and broadcasts each
+      payout for real through `PagorSigner` after the usual wallet unlock
+      -- status is tracked per row in this device's storage only, so the
+      server still never learns a name, address or amount. SDK-created
+      plain runs still go through the existing `GetPayroll`/`PayrollResult`
+      API. Also fixed a real bug found along the way: the upload form
+      referenced a `#pay-summary` element that didn't exist, so every
+      private payroll upload silently failed to show its id.
+- [x] **Send to any address on any supported chain.** The Send panel now
+      has a chain picker and sends on Arc and Base too, through the EVM
+      adapter's real sign/broadcast path (native-asset transfer on Arc,
+      ERC-20 `transfer` on Base).
 
 ### Pending your action (not something I can do myself)
 
@@ -42,15 +57,6 @@ architecture rework session. Checked items are done, verified live, and on
 
 ### Next up (agreed to start now)
 
-- [ ] **Payroll: real signing and broadcast.** Today a payroll run can be
-      uploaded and drafted (`PayoutResult` reporting exists), but nothing
-      actually signs and sends the payouts yet. Wire the review -> build ->
-      sign -> broadcast flow (same shape as the BCH Send panel) into the
-      Payroll page, driven by the same contextual unlock modal.
-- [ ] **Send to any address on any supported chain.** BCH send already
-      works end-to-end. EVM signing/broadcast primitives are real and
-      tested (`evm-kit.js`, `wallet-adapter.js`'s `EvmAdapter`) but aren't
-      wired into a Send UI yet -- the Send panel is still BCH-only.
 - [ ] **Incoming funds visibility.** A recipient's Pagor wallet should
       clearly show funds that landed from a payroll payout, not just the
       sender's side of the history.
