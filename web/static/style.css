@@ -834,3 +834,8 @@ html,body{max-width:100%;overflow-x:clip}
 .chain-pick{display:grid;gap:10px;margin-bottom:16px}
 .chain-pick label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--black);padding:10px 12px;border:1px solid var(--hair);border-radius:10px}
 .chain-pick input[type="checkbox"]{width:16px;height:16px}
+
+#kit-card:not([hidden]){margin-top:18px}
+.unlock-backdrop{position:fixed;inset:0;background:rgba(11,11,12,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.unlock-modal{background:#fff;border-radius:var(--rl);padding:24px;max-width:380px;width:100%;box-shadow:var(--shadow)}
+.unlock-modal h3{font-size:18px;margin-bottom:6px}

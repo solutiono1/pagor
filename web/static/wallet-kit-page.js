@@ -1,19 +1,16 @@
-// Wallet page: unlock or lock whichever Pagor-held keys exist on this
-// device (BCH, EVM, or both) with one passphrase, and offer to set up
-// whichever key is still missing (an account made before a chain existed,
-// or one that only set up one chain at onboarding).
+// Wallet page: offers to set up whichever Pagor-held key is still missing
+// on this device (an account made before a chain existed, or one that
+// only set up one chain at onboarding). It never shows a standing unlock
+// form -- that only ever appears contextually, via unlock-modal.js, right
+// when an action actually needs the decrypted key.
 
 import * as bchKit from './wallet-kit.js';
 import * as evmKit from './evm-kit.js';
 
-const form = document.getElementById('kit-unlock-form');
-if (form) {
+const card = document.getElementById('kit-card');
+if (card) {
   const addressesEl = document.getElementById('kit-addresses');
-  const pass = document.getElementById('kit-pass');
   const setupLink = document.getElementById('kit-setup');
-  const lockBtn = document.getElementById('kit-lock');
-  const backupBtn = document.getElementById('kit-backup');
-  const result = document.getElementById('kit-result');
   const missingEl = document.getElementById('kit-missing');
 
   const KEYS = [
@@ -23,9 +20,7 @@ if (form) {
 
   const renderMissing = () => {
     missingEl.textContent = '';
-    const present = KEYS.filter((k) => k.kit.hasWallet());
     const missing = KEYS.filter((k) => !k.kit.hasWallet());
-    if (missing.length === 0 || present.length === 0) return; // nothing to add, or nothing exists yet (use "Set up a wallet" instead)
 
     for (const entry of missing) {
       const box = document.createElement('div');
@@ -62,7 +57,7 @@ if (form) {
       passField.innerHTML = '<span>Wallet passphrase</span>';
       const passInput = document.createElement('input');
       passInput.type = 'password'; passInput.minLength = 10;
-      passInput.placeholder = 'Use the same passphrase as your existing wallet';
+      passInput.placeholder = KEYS.some((k) => k.kit.hasWallet()) ? 'Use the same passphrase as your existing wallet' : 'At least 10 characters';
       passField.appendChild(passInput);
 
       const submitBtn = document.createElement('button');
@@ -118,72 +113,20 @@ if (form) {
 
   const render = () => {
     const present = KEYS.filter((k) => k.kit.hasWallet());
+    const missing = KEYS.filter((k) => !k.kit.hasWallet());
+
     if (present.length === 0) {
-      addressesEl.textContent = 'No Pagor wallet on this device yet.';
-      form.hidden = true;
-      if (setupLink) setupLink.hidden = false;
+      card.hidden = false;
+      addressesEl.hidden = true;
+      setupLink.hidden = false;
       missingEl.textContent = '';
       return;
     }
-    form.hidden = false;
-    if (setupLink) setupLink.hidden = true;
-    addressesEl.textContent = '';
-    let anyUnlocked = false;
-    for (const { label, kit } of present) {
-      const unlocked = kit.isUnlocked();
-      if (unlocked) anyUnlocked = true;
-      const line = document.createElement('div');
-      line.textContent = label + ': ' + kit.storedAddress() + (unlocked ? ' (unlocked)' : ' (locked)');
-      addressesEl.appendChild(line);
-    }
-    lockBtn.hidden = !anyUnlocked;
+    addressesEl.hidden = true;
+    setupLink.hidden = true;
     renderMissing();
+    card.hidden = missing.length === 0;
   };
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    result.textContent = 'Unlocking...';
-    const passphrase = pass.value;
-    pass.value = '';
-    const outcomes = [];
-    for (const { label, kit } of KEYS) {
-      if (!kit.hasWallet()) continue;
-      try {
-        const address = await kit.unlock(passphrase);
-        outcomes.push(label + ' unlocked (' + address + ')');
-        window.dispatchEvent(new CustomEvent('pagor-wallet-ready', { detail: { name: label, address } }));
-      } catch (error) {
-        outcomes.push(label + ': ' + (error?.message || 'could not unlock'));
-      }
-    }
-    result.textContent = outcomes.join(' · ') || 'No Pagor wallet on this device yet.';
-    render();
-  });
-
-  lockBtn.addEventListener('click', () => {
-    for (const { kit } of KEYS) {
-      if (kit.hasWallet()) kit.lock();
-    }
-    result.textContent = 'Locked. No key is in memory.';
-    render();
-    window.dispatchEvent(new CustomEvent('pagor-wallet-disconnect'));
-  });
-
-  backupBtn.addEventListener('click', async () => {
-    result.textContent = 'Checking passphrase...';
-    const passphrase = pass.value;
-    const lines = [];
-    for (const { label, kit } of KEYS) {
-      if (!kit.hasWallet()) continue;
-      try {
-        const secret = await kit.backup(passphrase);
-        lines.push(label + ' (store offline, anyone with it controls the funds): ' + secret);
-      } catch (error) {
-        lines.push(label + ': ' + (error?.message || 'could not read the backup'));
-      }
-    }
-    result.textContent = lines.join(' · ') || 'No Pagor wallet on this device yet.';
-  });
 
   window.addEventListener('pagor-key-ready', render);
   window.addEventListener('pagor-key-forget', render);

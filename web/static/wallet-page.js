@@ -289,20 +289,19 @@ if (list) {
   };
 
   if (sendBtn) {
-    sendBtn.addEventListener('click', () => {
+    sendBtn.addEventListener('click', async () => {
       const bch = adapters.get('bch');
       if (!bch || !bch.connected) {
         actionResult.textContent = 'Set up a BCH wallet first.';
         return;
       }
       if (!bch.unlocked) {
-        actionResult.textContent = 'Unlock your Pagor wallet to send.';
-        const el = document.getElementById('kit-pass');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          el.focus();
+        if (!window.PagorUnlock) {
+          actionResult.textContent = 'Unlock your Pagor wallet to send.';
+          return;
         }
-        return;
+        const unlocked = await window.PagorUnlock.request('Enter your passphrase to sign and send.');
+        if (!unlocked || !bch.unlocked) return;
       }
       actionResult.textContent = '';
       if (sendPanel) {
