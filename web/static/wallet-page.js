@@ -268,7 +268,7 @@ if (list) {
   };
 
   const sendBtn = document.getElementById('wallet-send');
-  const sendPanel = document.getElementById('wallet-send-panel');
+  const sendPanel = document.getElementById('send-modal');
   const sendChain = document.getElementById('send-chain');
   const sendAmountLabel = document.getElementById('send-amount-label');
   const sendTo = document.getElementById('send-to');
@@ -326,6 +326,9 @@ if (list) {
       const unlocked = await window.PagorUnlock.request('Enter your passphrase to sign and send.');
       if (!unlocked) return;
       actionResult.textContent = '';
+      resetSend();
+      if (sendTo) sendTo.value = '';
+      if (sendAmount) sendAmount.value = '';
       syncSendChainOptions();
       if (sendPanel) {
         sendPanel.hidden = false;
@@ -337,6 +340,14 @@ if (list) {
     sendClose.addEventListener('click', () => {
       resetSend();
       if (sendPanel) sendPanel.hidden = true;
+    });
+  }
+  if (sendPanel) {
+    sendPanel.addEventListener('click', (event) => {
+      if (event.target === sendPanel) {
+        resetSend();
+        sendPanel.hidden = true;
+      }
     });
   }
   if (sendReviewBtn) {
