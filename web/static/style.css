@@ -527,6 +527,15 @@ html,body{max-width:100%;overflow-x:clip}
 .shot img{width:100%;height:auto;display:block;border-radius:16px;cursor:zoom-in}
 .shot-frame,.shot-bar{display:none}
 
+/* Bigger how-it-works cards */
+#how .wrap{max-width:1440px}
+.steps{gap:32px}
+.step-card{padding:32px;border-radius:30px}
+.step-card h3{font-size:25px;margin:14px 0 10px}
+.step-card p{font-size:15px}
+.step-no{font-size:13px}
+@media(max-width:900px){#how .wrap{max-width:1120px}}
+
 
 /* Wallet connect modal */
 .wallet-modal{position:fixed;inset:0;z-index:210;background:rgba(11,11,12,.6);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .2s var(--ease)}
