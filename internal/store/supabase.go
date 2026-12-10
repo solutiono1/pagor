@@ -120,6 +120,7 @@ type linkRow struct {
 	Status          string    `json:"status"`
 	DerivationIndex uint32    `json:"derivation_index"`
 	OwnerSub        string    `json:"owner_sub"`
+	Chain           string    `json:"chain"`
 }
 
 func (s *Supabase) PutLink(l *core.Link) {
@@ -133,6 +134,7 @@ func (s *Supabase) PutLink(l *core.Link) {
 		"status":           l.Status,
 		"derivation_index": l.DerivationIndex,
 		"owner_sub":        l.OwnerSub,
+		"chain":            l.Chain,
 	}
 	if err := s.request(http.MethodPost, "links", url.Values{"on_conflict": {"id"}}, body, nil); err != nil {
 		fmt.Println("PutLink:", err)
@@ -149,6 +151,7 @@ func (s *Supabase) GetLink(id string) (*core.Link, bool) {
 		Token: out[0].Token, Note: out[0].Note, CreatedAt: out[0].CreatedAt, Status: out[0].Status,
 		DerivationIndex: out[0].DerivationIndex,
 		OwnerSub:        out[0].OwnerSub,
+		Chain:           out[0].Chain,
 	}, true
 }
 
@@ -164,6 +167,7 @@ func (s *Supabase) Links() []*core.Link {
 			Token: row.Token, Note: row.Note, CreatedAt: row.CreatedAt, Status: row.Status,
 			DerivationIndex: row.DerivationIndex,
 			OwnerSub:        row.OwnerSub,
+			Chain:           row.Chain,
 		})
 	}
 	return links
@@ -317,18 +321,19 @@ type userRow struct {
 	Name          string     `json:"name"`
 	PasswordHash  string     `json:"password_hash"`
 	WalletAddress string     `json:"wallet_address"`
+	EvmAddress    string     `json:"evm_address"`
 	Status        string     `json:"status"`
 	DeletedAt     *time.Time `json:"deleted_at"`
 }
 
 func (r userRow) user() *User {
-	return &User{Sub: r.Sub, Email: r.Email, Name: r.Name, WalletAddress: r.WalletAddress, Status: r.Status, DeletedAt: r.DeletedAt}
+	return &User{Sub: r.Sub, Email: r.Email, Name: r.Name, WalletAddress: r.WalletAddress, EvmAddress: r.EvmAddress, Status: r.Status, DeletedAt: r.DeletedAt}
 }
 
 func (u *User) rowWithHash(hash string) userRow {
 	return userRow{
 		Sub: u.Sub, Email: u.Email, Name: u.Name, PasswordHash: hash,
-		WalletAddress: u.WalletAddress, Status: u.Status, DeletedAt: u.DeletedAt,
+		WalletAddress: u.WalletAddress, EvmAddress: u.EvmAddress, Status: u.Status, DeletedAt: u.DeletedAt,
 	}
 }
 
@@ -340,6 +345,7 @@ func (s *Supabase) UpsertUser(u *User) (*User, bool) {
 	hash := ""
 	status := ""
 	walletAddress := u.WalletAddress
+	evmAddress := u.EvmAddress
 	var deletedAt *time.Time
 	if len(existing) > 0 {
 		hash = existing[0].PasswordHash
@@ -347,6 +353,9 @@ func (s *Supabase) UpsertUser(u *User) (*User, bool) {
 		deletedAt = existing[0].DeletedAt
 		if walletAddress == "" {
 			walletAddress = existing[0].WalletAddress
+		}
+		if evmAddress == "" {
+			evmAddress = existing[0].EvmAddress
 		}
 	}
 	if status == "" {
@@ -356,7 +365,7 @@ func (s *Supabase) UpsertUser(u *User) (*User, bool) {
 	u.DeletedAt = deletedAt
 	row := userRow{
 		Sub: u.Sub, Email: u.Email, Name: u.Name, PasswordHash: hash,
-		WalletAddress: walletAddress, Status: status, DeletedAt: deletedAt,
+		WalletAddress: walletAddress, EvmAddress: evmAddress, Status: status, DeletedAt: deletedAt,
 	}
 	_ = s.request(http.MethodPost, "users", url.Values{"on_conflict": {"sub"}}, row, nil)
 	return u, len(existing) == 0

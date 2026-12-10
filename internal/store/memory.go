@@ -13,6 +13,7 @@ type User struct {
 	Email         string     `json:"email"`
 	Name          string     `json:"name"`
 	WalletAddress string     `json:"walletAddress,omitempty"`
+	EvmAddress    string     `json:"evmAddress,omitempty"`
 	Status        string     `json:"status,omitempty"`
 	DeletedAt     *time.Time `json:"deletedAt,omitempty"`
 }
@@ -154,6 +155,9 @@ func (m *Memory) UpsertUser(u *User) (*User, bool) {
 	existing, exists := m.users[u.Sub]
 	if exists && u.WalletAddress == "" {
 		u.WalletAddress = existing.WalletAddress
+	}
+	if exists && u.EvmAddress == "" {
+		u.EvmAddress = existing.EvmAddress
 	}
 	m.users[u.Sub] = u
 	m.saveLocked()

@@ -10,8 +10,10 @@ create table if not exists public.links (
   created_at timestamptz not null,
   status text not null,
   derivation_index bigint not null default 0,
-  owner_sub text
+  owner_sub text,
+  chain text not null default 'bch'
 );
+alter table public.links add column if not exists chain text not null default 'bch';
 
 create table if not exists public.payroll_runs (
   id text primary key,
@@ -57,10 +59,12 @@ create table if not exists public.users (
   name text not null,
   password_hash text,
   wallet_address text,
+  evm_address text,
   status text not null default 'active',
   deleted_at timestamptz
 );
 alter table public.users add column if not exists wallet_address text;
+alter table public.users add column if not exists evm_address text;
 
 create index if not exists users_email_idx on public.users (email);
 create unique index if not exists users_email_password_unique on public.users (lower(email)) where password_hash is not null;

@@ -1,12 +1,10 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -47,64 +45,53 @@ func (s *Server) Health(w http.ResponseWriter, r *http.Request) {
 }
 
 type linkRequest struct {
+	Chain  string  `json:"chain"`
 	Amount int64   `json:"amount"`
 	Token  *string `json:"token"`
 	Note   string  `json:"note"`
 }
 
-// freshAddress derives a new xpub child per link when an xpub is configured.
-// Without an xpub it falls back to the operator's configured address, which is
-// the v1 behaviour. It never reuses an address already assigned to a link.
-func (s *Server) freshAddress(ctx context.Context, token *string) (string, uint32, error) {
-	xpub := os.Getenv("PAGOR_XPUB")
-	tokenAware := false
-	if token != nil {
-		xpub = os.Getenv("PAGOR_TOKEN_XPUB")
-		tokenAware = true
+// addressForChain returns the signed-in user's own registered address for a
+// chain. A link always pays into the creating user's own wallet, never an
+// operator-wide address: that is what makes it non-custodial.
+func addressForChain(u *store.User, chainID string) string {
+	switch chainID {
+	case "bch":
+		return u.WalletAddress
+	case "arc", "base":
+		return u.EvmAddress
+	default:
+		return ""
 	}
-	if xpub == "" {
-		addr, err := s.Chain.AddressFor(ctx, token)
-		return addr, 0, err
-	}
-	used := make(map[string]bool)
-	for _, existing := range s.Store.Links() {
-		used[existing.Address] = true
-	}
-	for attempt := 0; attempt < 12; attempt++ {
-		index, err := chain.RandomDerivationIndex()
-		if err != nil {
-			return "", 0, err
-		}
-		addr, err := chain.DeriveAddress(xpub, index, tokenAware)
-		if err != nil {
-			return "", 0, err
-		}
-		if !used[addr] {
-			return addr, index, nil
-		}
-	}
-	return "", 0, fmt.Errorf("could not derive an unused address")
 }
 
 func (s *Server) CreateLink(w http.ResponseWriter, r *http.Request) {
+	u, _, ok := s.userFromRequest(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
 	var req linkRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Amount <= 0 {
 		fail(w, http.StatusBadRequest, "invalid amount")
 		return
 	}
-	addr, index, err := s.freshAddress(r.Context(), req.Token)
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "address generation failed")
+	chainID := strings.ToLower(strings.TrimSpace(req.Chain))
+	if chainID != "bch" && chainID != "arc" && chainID != "base" {
+		fail(w, http.StatusBadRequest, "chain must be bch, arc, or base")
 		return
 	}
-	l := core.NewLinkWithIndex(addr, index, req.Amount, req.Token, req.Note)
-	if u, _, ok := s.userFromRequest(r); ok {
-		l.OwnerSub = u.Sub
+	addr := addressForChain(u, chainID)
+	if addr == "" {
+		fail(w, http.StatusConflict, "No "+chainID+" address is registered on your account yet. Unlock or create a wallet for it, or add an external address in Settings, then try again.")
+		return
 	}
+	l := core.NewLink(chainID, addr, req.Amount, req.Token, req.Note)
+	l.OwnerSub = u.Sub
 	s.Store.PutLink(l)
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"id": l.ID, "claimUrl": "/l/" + l.ID, "address": l.Address,
-		"derivationIndex": l.DerivationIndex, "status": l.Status,
+		"chain": l.Chain, "status": l.Status,
 	})
 }
 
@@ -438,6 +425,10 @@ func (s *Server) WalletUtxos(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, utxos)
 }
 
+// LinkWallet registers the address a user's Links (and payroll, for EVM) pay
+// into for one chain family: either their Pagor-held key's own address
+// (registered automatically once that key is created or unlocked) or an
+// external address they paste in themselves (Paytaca, OKX, MetaMask, etc.).
 func (s *Server) LinkWallet(w http.ResponseWriter, r *http.Request) {
 	u, _, ok := s.userFromRequest(r)
 	if !ok {
@@ -445,6 +436,7 @@ func (s *Server) LinkWallet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
+		Chain   string `json:"chain"`
 		Address string `json:"address"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -452,13 +444,29 @@ func (s *Server) LinkWallet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	address := strings.TrimSpace(req.Address)
-	if !chain.ValidCashaddr(address) {
-		fail(w, http.StatusBadRequest, "Enter a valid Bitcoin Cash address.")
+	chainID := strings.ToLower(strings.TrimSpace(req.Chain))
+	if chainID == "" {
+		chainID = "bch" // pre-existing clients call this with no chain field
+	}
+	switch chainID {
+	case "bch":
+		if !chain.ValidCashaddr(address) {
+			fail(w, http.StatusBadRequest, "Enter a valid Bitcoin Cash address.")
+			return
+		}
+		u.WalletAddress = address
+	case "arc", "base":
+		if !chain.ValidEvmAddress(address) {
+			fail(w, http.StatusBadRequest, "Enter a valid address (0x followed by 40 hex characters).")
+			return
+		}
+		u.EvmAddress = address
+	default:
+		fail(w, http.StatusBadRequest, "chain must be bch, arc, or base")
 		return
 	}
-	u.WalletAddress = address
 	s.Store.UpdateUser(u)
-	writeJSON(w, http.StatusOK, map[string]string{"address": address})
+	writeJSON(w, http.StatusOK, map[string]string{"chain": chainID, "address": address})
 }
 
 func (s *Server) WalletBroadcast(w http.ResponseWriter, r *http.Request) {

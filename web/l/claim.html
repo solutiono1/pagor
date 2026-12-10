@@ -52,10 +52,11 @@ const API = window.PAGOR_API_BASE || '';
   let claim = null;
   let signedTx = null;
 
-  const money = (value, token) => {
+  const money = (value, token, chainID) => {
     const n = Number(value);
     if (!Number.isFinite(n)) return '-';
-    if (token) return (n / 100).toFixed(2) + ' PUSD';
+    if (token) return (n / 100).toFixed(2) + ' ' + token;
+    if (chainID === 'arc' || chainID === 'base') return (n / 100).toFixed(2);
     return (n / 100000000).toFixed(8) + ' BCH';
   };
 
@@ -71,9 +72,15 @@ const API = window.PAGOR_API_BASE || '';
         return;
       }
       claim = d;
-      amountEl.textContent = money(d.amount, d.token);
+      amountEl.textContent = money(d.amount, d.token, d.chain);
       noteEl.textContent = d.note || 'Private payment via pagor';
-      if (d.token) setStatus('This request is for PUSD. A CashTokens-enabled BCH wallet is required.');
+      if (d.chain === 'arc' || d.chain === 'base') {
+        const chainName = d.chain === 'arc' ? 'Arc' : 'Base';
+        payBtn.textContent = 'Copy ' + chainName + ' address';
+        setStatus('Send ' + (d.token || 'USDC') + ' on ' + chainName + ' to the address below from any wallet. In-app signing for ' + chainName + ' is not available on this page yet.');
+      } else if (d.token) {
+        setStatus('This request is for ' + d.token + '. A CashTokens-enabled BCH wallet is required.');
+      }
       if (d.status && d.status !== 'open') {
         payBtn.disabled = true;
         setStatus('This request is ' + d.status + '.');
@@ -101,8 +108,17 @@ const API = window.PAGOR_API_BASE || '';
       setStatus('Link data is unavailable.');
       return;
     }
+    if (claim.chain === 'arc' || claim.chain === 'base') {
+      try {
+        await navigator.clipboard.writeText(claim.address);
+        setStatus('Address copied. Send ' + (claim.token || 'USDC') + ' on ' + (claim.chain === 'arc' ? 'Arc' : 'Base') + ' to it from your wallet.');
+      } catch (error) {
+        setStatus('Could not copy automatically. Address: ' + claim.address);
+      }
+      return;
+    }
     if (claim.token) {
-      setStatus('This request is for PUSD. Open it in a CashTokens-enabled BCH wallet to pay.');
+      setStatus('This request is for ' + claim.token + '. Open it in a CashTokens-enabled BCH wallet to pay.');
       return;
     }
     const signer = window.PagorSigner;

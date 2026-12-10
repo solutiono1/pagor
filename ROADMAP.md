@@ -55,32 +55,40 @@ architecture rework session. Checked items are done, verified live, and on
       empty BCH addresses/xpub.
 - [ ] Confirm the above is done before the next production deploy.
 
-### Found this session: Links are not non-custodial -- needs a real fix
+### Done this session: Links are now non-custodial, and support Arc/Base
 
-- [ ] **Bind Link addresses to the receiving user's own wallet.** Right now
-      every BCH Link platform-wide pays into one operator-held address
+- [x] **Bind Link addresses to the receiving user's own wallet.** Previously
+      every BCH Link platform-wide paid into one operator-held address
       (`PAGOR_RECEIVE_ADDRESS`/`PAGOR_TOKEN_ADDRESS`), unrelated to who
-      created the link. Whoever holds that address's key receives every
-      Link payment on the platform, not the individual Pagor user. Proposed
-      fix (not yet built, scoping before starting):
-      1. Add an `EvmAddress` field on the user record, parallel to the
-         existing `WalletAddress` (BCH) field that already exists but is
-         currently unused by link creation.
-      2. Auto-register a user's address the moment their browser creates
-         or unlocks a Pagor-held key (it's just a public address, safe to
-         send), instead of requiring a manual step.
-      3. Let a user without a Pagor-held key paste in an external address
-         instead (Paytaca, OKX Wallet, MetaMask, etc) -- the existing
-         `LinkWallet` endpoint already accepts an arbitrary valid address,
-         it just needs a Settings UI entry point and an EVM counterpart.
-      4. `CreateLink` takes a chain, and uses that user's own registered
-         address for it instead of the operator xpub/fallback. Creating a
-         link with no registered address for that chain should be refused,
-         not silently fall back to the operator's address.
-      This also unblocks Arc/Base support on Links (today Links are
-      BCH/PUSD only -- the address-generation code has no EVM path at
-      all), since once a link uses the user's own registered address, it
-      works the same way regardless of chain.
+      created the link. Fixed:
+      1. Added an `EvmAddress` field on the user record, alongside the
+         existing `WalletAddress` (BCH) field.
+      2. A user's address now auto-registers the moment their browser
+         creates or unlocks a Pagor-held key, via `wallet-link-sync.js`
+         listening for the existing `pagor-key-ready`/`pagor-evm-key-ready`
+         events (only the public address is sent).
+      3. A user without a Pagor-held key can paste in an external address
+         instead (Paytaca, OKX Wallet, MetaMask, etc) from a new Settings
+         card ("Receiving address for Links"), reusing `LinkWallet` (now
+         chain-aware) and a new Go-side EVM address validator.
+      4. `CreateLink` now requires a signed-in user and a `chain`
+         (`bch`/`arc`/`base`), and uses that user's own registered address
+         for it. Creating a link with no registered address for that chain
+         is refused (409) with a clear message, never a silent fallback to
+         an operator address. The old xpub-derivation path (`freshAddress`)
+         is gone from `CreateLink`; `internal/chain/hd.go`'s derivation
+         helpers are left in place, unused, rather than deleted, since they
+         are self-contained and independently tested.
+      This also adds Arc/Base support on Links (previously BCH/PUSD only):
+      the Links creation form now has a chain selector that drives the
+      asset list, and the backend has no BCH-only restriction left.
+      **Known gap, left for later, not done in this pass**: the claim page
+      (`/l/:id`) for an Arc/Base link shows the address and amount and lets
+      the payer copy the address to pay manually from any wallet, but there
+      is no in-app signing/broadcast for EVM claims yet (the existing
+      in-app sign flow is BCH-only). Building that is a separate, sizeable
+      piece of work (EVM wallet connect or Pagor-key signing + broadcast on
+      the claim page) and should be scoped on its own before starting.
 
 ### Next up (agreed to start now)
 
