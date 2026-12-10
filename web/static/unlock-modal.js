@@ -25,6 +25,7 @@ if (backdrop) {
     backdrop.hidden = true;
     pass.value = '';
     result.textContent = '';
+    delete result.dataset.tone;
     if (resolveRequest) {
       const resolve = resolveRequest;
       resolveRequest = null;
@@ -35,6 +36,7 @@ if (backdrop) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const passphrase = pass.value;
+    delete result.dataset.tone;
     result.textContent = 'Unlocking...';
     let anyUnlocked = false;
     let anyPresent = false;
@@ -47,10 +49,12 @@ if (backdrop) {
       } catch (error) {}
     }
     if (!anyPresent) {
+      result.dataset.tone = 'error';
       result.textContent = 'No Pagor wallet on this device yet.';
       return;
     }
     if (!anyUnlocked) {
+      result.dataset.tone = 'error';
       result.textContent = 'Wrong passphrase.';
       return;
     }
@@ -74,6 +78,7 @@ if (backdrop) {
       backdrop.hidden = false;
       pass.value = '';
       result.textContent = '';
+      delete result.dataset.tone;
       pass.focus();
       return new Promise((resolve) => {
         resolveRequest = resolve;

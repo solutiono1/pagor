@@ -90,6 +90,20 @@ export async function backup(passphrase) {
   return decryptRecord(record, passphrase);
 }
 
+// Re-encrypts the same key under a new passphrase. Requires the current
+// passphrase (there is no recovery path without it -- the key only ever
+// exists on this device). The key itself never changes, only what protects it.
+export async function changePassphrase(oldPassphrase, newPassphrase) {
+  const record = stored();
+  if (!record) throw new Error('No Pagor wallet on this device.');
+  if (typeof newPassphrase !== 'string' || newPassphrase.length < 10) {
+    throw new Error('Use at least 10 characters for the new passphrase.');
+  }
+  const wif = await decryptRecord(record, oldPassphrase);
+  const next = await encryptRecord(wif, newPassphrase, { address: record.address, network: record.network });
+  localStorage.setItem(STORE_KEY, JSON.stringify(next));
+}
+
 export function lock() {
   if (typeof window !== 'undefined' && window.PagorKeyWallet) {
     window.PagorKeyWallet.forget();
@@ -102,5 +116,5 @@ export function remove() {
 }
 
 if (typeof window !== 'undefined') {
-  window.PagorWalletKit = { hasWallet, storedAddress, isUnlocked, create, importAndStore, unlock, backup, lock, remove };
+  window.PagorWalletKit = { hasWallet, storedAddress, isUnlocked, create, importAndStore, unlock, backup, changePassphrase, lock, remove };
 }

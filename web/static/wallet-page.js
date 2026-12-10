@@ -305,9 +305,9 @@ if (list) {
   const syncAmountLabel = () => {
     if (!sendAmountLabel || !sendChain) return;
     const chain = chainById(sendChain.value);
-    sendAmountLabel.textContent = chain && chain.id !== 'bch'
-      ? 'Amount (' + chain.stables[0] + ')'
-      : 'Amount (BCH)';
+    const isBch = !chain || chain.id === 'bch';
+    sendAmountLabel.textContent = isBch ? 'Amount (BCH)' : 'Amount (' + chain.stables[0] + ')';
+    if (sendTo) sendTo.placeholder = isBch ? 'bitcoincash:...' : '0x...';
   };
 
   if (sendChain) sendChain.addEventListener('change', syncAmountLabel);

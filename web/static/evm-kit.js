@@ -102,6 +102,20 @@ export async function backup(passphrase) {
   return decryptRecord(record, passphrase);
 }
 
+// Re-encrypts the same key under a new passphrase. Requires the current
+// passphrase (there is no recovery path without it -- the key only ever
+// exists on this device). The key itself never changes, only what protects it.
+export async function changePassphrase(oldPassphrase, newPassphrase) {
+  const record = stored();
+  if (!record) throw new Error('No Pagor EVM wallet on this device.');
+  if (typeof newPassphrase !== 'string' || newPassphrase.length < 10) {
+    throw new Error('Use at least 10 characters for the new passphrase.');
+  }
+  const privateKeyHex = await decryptRecord(record, oldPassphrase);
+  const next = await encryptRecord(privateKeyHex, newPassphrase, { address: record.address });
+  localStorage.setItem(STORE_KEY, JSON.stringify(next));
+}
+
 export function lock() {
   memory.privateKeyHex = null;
   memory.address = null;
@@ -131,7 +145,7 @@ export async function signPersonalMessage(message) {
 if (typeof window !== 'undefined') {
   window.PagorEvmKit = {
     hasWallet, storedAddress, isUnlocked, currentAddress,
-    create, importAndStore, unlock, backup, lock, remove,
+    create, importAndStore, unlock, backup, changePassphrase, lock, remove,
     signTransaction, signPersonalMessage
   };
 }

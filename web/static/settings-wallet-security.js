@@ -23,8 +23,10 @@ if (card) {
 
   showBtn.addEventListener('click', async () => {
     resultEl.textContent = '';
+    resultEl.style.color = '';
     const passphrase = pass.value;
     if (passphrase.length < 10) {
+      resultEl.style.color = '#B23A3A';
       resultEl.textContent = 'Enter your wallet passphrase.';
       return;
     }
@@ -44,6 +46,7 @@ if (card) {
       } catch (error) {
         const line = document.createElement('p');
         line.className = 'record-note';
+        line.dataset.tone = 'error';
         line.textContent = label + ': ' + (error?.message || 'could not read the backup');
         resultEl.appendChild(line);
       }
@@ -60,4 +63,55 @@ if (card) {
     resultEl.appendChild(line);
     window.dispatchEvent(new CustomEvent('pagor-wallet-disconnect'));
   });
+
+  // Change passphrase: re-encrypts each stored key under a new passphrase.
+  // Requires the current passphrase -- there is no reset without it, by
+  // design, since the key only ever exists on this device.
+  const changeCard = document.getElementById('wallet-passphrase-card');
+  if (changeCard) {
+    changeCard.hidden = present.length === 0;
+    const oldPass = document.getElementById('change-pass-old');
+    const newPass = document.getElementById('change-pass-new');
+    const confirmPass = document.getElementById('change-pass-confirm');
+    const changeBtn = document.getElementById('change-pass-btn');
+    const changeResult = document.getElementById('change-pass-result');
+
+    changeBtn.addEventListener('click', async () => {
+      changeResult.textContent = '';
+      delete changeResult.dataset.tone;
+      if (newPass.value.length < 10) {
+        changeResult.dataset.tone = 'error';
+        changeResult.textContent = 'Use at least 10 characters for the new passphrase.';
+        return;
+      }
+      if (newPass.value !== confirmPass.value) {
+        changeResult.dataset.tone = 'error';
+        changeResult.textContent = 'New passphrase and confirmation do not match.';
+        return;
+      }
+      changeResult.textContent = 'Changing...';
+      let anyChanged = false;
+      let anyWrong = false;
+      for (const { kit } of present) {
+        try {
+          await kit.changePassphrase(oldPass.value, newPass.value);
+          anyChanged = true;
+        } catch (error) {
+          anyWrong = true;
+        }
+      }
+      oldPass.value = '';
+      newPass.value = '';
+      confirmPass.value = '';
+      if (!anyChanged) {
+        changeResult.dataset.tone = 'error';
+        changeResult.textContent = anyWrong ? 'Wrong current passphrase.' : 'Could not change the passphrase.';
+        return;
+      }
+      changeResult.dataset.tone = 'ok';
+      changeResult.textContent = anyWrong
+        ? 'Changed for the key(s) that matched. One key had a different passphrase and was left as-is.'
+        : 'Passphrase changed for all key(s) on this device.';
+    });
+  }
 }

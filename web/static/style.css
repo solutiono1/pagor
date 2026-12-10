@@ -482,6 +482,8 @@ html,body{max-width:100%;overflow-x:clip}
 .stat-row b{display:block;font:500 24px/1 'Nunito Sans';color:var(--black);letter-spacing:-.02em}
 .stat-row span{display:block;font-size:11px;color:var(--muted);margin-top:6px}
 .record-note{font-size:11px;color:var(--soft);margin-top:10px}
+.record-note[data-tone="error"]{color:#B23A3A}
+.record-note[data-tone="ok"]{color:#2A5CE6}
 @media(max-width:620px){.stat-row{grid-template-columns:1fr 1fr 1fr;gap:8px}.stat-row>div{padding:10px}.stat-row b{font-size:20px}}
 
 /* Static step icons */

@@ -17,6 +17,7 @@ if (form) {
     const passphrase = document.getElementById('pay-passphrase')?.value || '';
     if (!file) return;
     try {
+      delete summary.dataset.tone;
       const rows = parsePayrollCsv(await file.text());
       const payload = await encryptRows(rows, passphrase);
       const res = await fetch(API + '/api/private-payroll', {
@@ -42,6 +43,7 @@ if (form) {
       }
     } catch (error) {
       if (payLink) payLink.hidden = true;
+      summary.dataset.tone = 'error';
       summary.textContent = error?.message || 'Could not prepare the payroll.';
       result.hidden = false;
     }
