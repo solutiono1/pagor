@@ -89,6 +89,20 @@ if (card) {
           addResult.textContent = 'Enter your ' + entry.keyLabel + '.';
           return;
         }
+        // One passphrase is supposed to unlock every key on this device. If
+        // another key already exists, verify this passphrase actually opens
+        // it before using it to encrypt the new one -- otherwise a typo here
+        // silently creates a second key under a different passphrase, and
+        // the "one passphrase" promise becomes false without anyone noticing.
+        const existing = KEYS.find((k) => k.id !== entry.id && k.kit.hasWallet());
+        if (existing) {
+          try {
+            await existing.kit.unlock(passphrase);
+          } catch (error) {
+            addResult.textContent = 'Wrong passphrase. Enter the one that unlocks your existing ' + existing.label + ' wallet -- every key on this device must share it.';
+            return;
+          }
+        }
         submitBtn.disabled = true;
         addResult.textContent = 'Setting up...';
         try {
