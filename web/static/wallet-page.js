@@ -59,11 +59,9 @@ if (list) {
       const meta = document.createElement('span');
       meta.className = 'chain-meta';
       meta.textContent = chain.stables.join(', ') + ' · ' + chain.kind.toUpperCase();
-      const address = document.createElement('div');
-      address.className = 'chain-address';
       const balance = document.createElement('div');
       balance.className = 'chain-balance';
-      main.append(name, meta, address, balance);
+      main.append(name, meta, balance);
 
       const actions = document.createElement('div');
       actions.className = 'chain-actions';
@@ -76,7 +74,7 @@ if (list) {
 
       row.append(main, actions);
       list.appendChild(row);
-      rows.set(chain.id, { row, status, address, balance, button, actions });
+      rows.set(chain.id, { row, status, balance, button, actions });
     }
   };
 
@@ -94,7 +92,6 @@ if (list) {
     for (const chain of liveChains) {
       const refs = rows.get(chain.id);
       const adapter = adapters.get(chain.id);
-      refs.address.textContent = '';
       refs.balance.textContent = '';
       refs.status.textContent = '';
       refs.actions.style.display = 'none';
@@ -113,8 +110,6 @@ if (list) {
         });
         continue;
       }
-
-      refs.address.textContent = adapter.address || '';
 
       try {
         if (chain.id === 'bch') {
