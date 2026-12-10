@@ -8,7 +8,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pagor: private payments. no public amount">
 <meta name="twitter:description" content="A private payment request on Bitcoin Cash. The amount stays private. Settlement is public.">
-<meta name="twitter:image" content="https://usepagor.xyz/static/og.png"><script src="/static/config.js"></script><link rel="stylesheet" href="/static/style.css"><script type="module" src="/static/wallet.js"></script><script type="module" src="/static/signer.js"></script><script src="/static/app.js" defer></script><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="shortcut icon" href="/static/favicon.ico" type="image/x-icon"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png"></head><body class="page-light">
+<meta name="twitter:image" content="https://usepagor.xyz/static/og.png"><script src="/static/config.js"></script><link rel="stylesheet" href="/static/style.css"><script type="module" src="/static/wallet-kit.js"></script><script type="module" src="/static/key-import.js"></script><script type="module" src="/static/unlock-modal.js"></script><script type="module" src="/static/signer.js"></script><script src="/static/app.js" defer></script><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="shortcut icon" href="/static/favicon.ico" type="image/x-icon"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png"></head><body class="page-light">
 <a class="skip" href="#main">Skip to content</a>
 <header class="nav-wrap"><nav class="nav nav-page" id="nav" aria-label="Main">
  <a class="brand" href="/"><span class="brand-mark"></span>pagor</a>
@@ -24,143 +24,163 @@
   <p class="claim-amount" id="claim-amount">-</p>
   <p class="claim-note" id="claim-note">Loading the request...</p>
   <div class="claim-row"><span>Amount published by pagor</span><b>No</b></div>
-  <div class="claim-row"><span>Destination</span><b>Sender receiving address</b></div>
-  <button class="btn btn-blue" id="pay-btn" type="button" style="width:100%">Pay with wallet</button>
-  <button class="btn btn-line" id="connect-wallet" type="button" style="width:100%;margin-top:10px">Connect wallet to see your address</button>
+  <div class="claim-row"><span>Destination</span><b>Sender's own address</b></div>
+  <p class="record-note" style="margin-top:10px">Receiving address</p>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><code id="claim-address" style="word-break:break-all;font:12px 'JetBrains Mono',monospace">-</code><button class="btn btn-line btn-sm" id="claim-address-copy" type="button">Copy</button></div>
+  <button class="btn btn-blue" id="pay-btn" type="button" style="width:100%;margin-top:14px">Pay with wallet</button>
+  <a class="btn btn-line" id="open-external-wallet" style="width:100%;margin-top:10px;display:none">Open in a BCH wallet app</a>
   <div id="review-box" class="claim-review" hidden><p id="review-text"></p><button class="btn btn-blue" id="broadcast-btn" type="button" style="width:100%">Broadcast signed transaction</button></div>
-  <p class="claim-status" id="pay-status">Connect a BCH wallet to complete this payment on mainnet.</p>
+  <p class="claim-status" id="pay-status">Loading...</p>
  </div>
  <p class="claim-foot">Anyone with this link can pay. Do not share it more widely than needed.</p>
 </div></main>
+<div class="unlock-backdrop" id="unlock-modal" hidden><div class="unlock-modal"><h3>Unlock your Pagor wallet</h3><p class="record-note" id="unlock-modal-note">One passphrase unlocks every key you set up at onboarding.</p><form id="unlock-modal-form"><label class="field"><span>Wallet passphrase</span><input id="unlock-modal-pass" type="password" autocomplete="off"></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-blue btn-sm" type="submit">Unlock</button><button class="btn btn-line btn-sm" id="unlock-modal-cancel" type="button">Cancel</button></div></form><p id="unlock-modal-result" class="record-note" role="status"></p></div></div>
 <footer class="footer compact"><div class="wrap">
  <div class="foot-bottom">
   <p>Pagor is a software project for Bitcoin Cash. Settlement is public, details are private. This is not anonymity.</p>
   <div class="foot-mini"><a href="/">Home</a><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
  </div>
 </div></footer>
-<script>
+<script type="module">
+import * as bchKit from '/static/wallet-kit.js';
+
 const API = window.PAGOR_API_BASE || '';
-(() => {
-  const id = decodeURIComponent(location.pathname.split('/').pop() || '');
-  const amountEl = document.getElementById('claim-amount');
-  const noteEl = document.getElementById('claim-note');
-  const statusEl = document.getElementById('pay-status');
-  const payBtn = document.getElementById('pay-btn');
-  const reviewBox = document.getElementById('review-box');
-  const reviewText = document.getElementById('review-text');
-  const broadcastBtn = document.getElementById('broadcast-btn');
-  let claim = null;
-  let signedTx = null;
+const id = decodeURIComponent(location.pathname.split('/').pop() || '');
+const amountEl = document.getElementById('claim-amount');
+const noteEl = document.getElementById('claim-note');
+const statusEl = document.getElementById('pay-status');
+const addressEl = document.getElementById('claim-address');
+const addressCopyBtn = document.getElementById('claim-address-copy');
+const payBtn = document.getElementById('pay-btn');
+const openExternalLink = document.getElementById('open-external-wallet');
+const reviewBox = document.getElementById('review-box');
+const reviewText = document.getElementById('review-text');
+const broadcastBtn = document.getElementById('broadcast-btn');
+let claim = null;
+let signedTx = null;
 
-  const money = (value, token, chainID) => {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return '-';
-    if (token) return (n / 100).toFixed(2) + ' ' + token;
-    if (chainID === 'arc' || chainID === 'base') return (n / 100).toFixed(2);
-    return (n / 100000000).toFixed(8) + ' BCH';
-  };
+const money = (value, token, chainID) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '-';
+  if (token) return (n / 100).toFixed(2) + ' ' + token;
+  if (chainID === 'arc' || chainID === 'base') return (n / 100).toFixed(2);
+  return (n / 100000000).toFixed(8) + ' BCH';
+};
 
-  const setStatus = (text) => { statusEl.textContent = text; };
+const setStatus = (text) => { statusEl.textContent = text; };
 
-  fetch(API + '/api/links/' + encodeURIComponent(id))
-    .then((r) => r.json())
-    .then((d) => {
-      if (d.error) {
-        amountEl.textContent = 'Link not found';
-        noteEl.textContent = 'This payment request is no longer open. Ask the sender for a new link.';
-        payBtn.disabled = true;
-        return;
-      }
-      claim = d;
-      amountEl.textContent = money(d.amount, d.token, d.chain);
-      noteEl.textContent = d.note || 'Private payment via pagor';
-      if (d.chain === 'arc' || d.chain === 'base') {
-        const chainName = d.chain === 'arc' ? 'Arc' : 'Base';
-        payBtn.textContent = 'Copy ' + chainName + ' address';
-        setStatus('Send ' + (d.token || 'USDC') + ' on ' + chainName + ' to the address below from any wallet. In-app signing for ' + chainName + ' is not available on this page yet.');
-      } else if (d.token) {
-        setStatus('This request is for ' + d.token + '. A CashTokens-enabled BCH wallet is required.');
-      }
-      if (d.status && d.status !== 'open') {
-        payBtn.disabled = true;
-        setStatus('This request is ' + d.status + '.');
-      }
-    })
-    .catch(() => {
-      amountEl.textContent = 'Link unavailable';
-      noteEl.textContent = 'Check your connection and reload this page.';
+const copyAddress = async () => {
+  try {
+    await navigator.clipboard.writeText(claim.address);
+    setStatus('Address copied.');
+  } catch (error) {
+    setStatus('Could not copy automatically. The address is shown above.');
+  }
+};
+
+addressCopyBtn.addEventListener('click', () => { if (claim) copyAddress(); });
+
+// Decide what "Pay with wallet" can actually do for this link, once the
+// claim has loaded. A Pagor-held BCH key only ever lives in this browser's
+// own storage -- there is no cross-device "connect" to offer, so the real
+// choice is: does THIS browser already have one, or not.
+const configurePayAction = () => {
+  if (claim.chain === 'arc' || claim.chain === 'base') {
+    const chainName = claim.chain === 'arc' ? 'Arc' : 'Base';
+    payBtn.textContent = 'Copy ' + chainName + ' address';
+    payBtn.onclick = copyAddress;
+    setStatus('Send ' + (claim.token || 'USDC') + ' on ' + chainName + ' to the address above from any wallet. In-app signing for ' + chainName + ' is not built yet.');
+    return;
+  }
+  if (claim.token) {
+    payBtn.textContent = 'Copy address';
+    payBtn.onclick = copyAddress;
+    setStatus('This request is for ' + claim.token + '. Open it in a CashTokens-enabled BCH wallet, or paste the address above.');
+    return;
+  }
+  // Plain BCH. Offer the bitcoincash: URI as a secondary option either way --
+  // some external wallets register it, some do not, so it costs nothing to try.
+  const bch = (Number(claim.amount) / 100000000).toFixed(8);
+  const bareAddress = String(claim.address || '').replace(/^bitcoincash:/, '');
+  if (bareAddress) {
+    openExternalLink.href = 'bitcoincash:' + bareAddress + '?amount=' + bch;
+    openExternalLink.style.display = 'block';
+  }
+  if (bchKit.hasWallet()) {
+    payBtn.textContent = 'Pay with my Pagor wallet';
+    payBtn.onclick = payWithPagorWallet;
+    setStatus('Pays from the BCH wallet on this device. You will be asked to unlock it, then to confirm before anything broadcasts.');
+  } else {
+    payBtn.textContent = 'Copy address';
+    payBtn.onclick = copyAddress;
+    setStatus('No Pagor wallet on this device. Copy the address above or open it in a BCH wallet app you already have.');
+  }
+};
+
+fetch(API + '/api/links/' + encodeURIComponent(id))
+  .then((r) => r.json())
+  .then((d) => {
+    if (d.error) {
+      amountEl.textContent = 'Link not found';
+      noteEl.textContent = 'This payment request is no longer open. Ask the sender for a new link.';
       payBtn.disabled = true;
-    });
-
-  const fallbackUri = () => {
-    const bch = (Number(claim.amount) / 100000000).toFixed(8);
-    const address = String(claim.address || '').replace(/^bitcoincash:/, '');
-    if (!address) {
-      setStatus('The receiving address is missing. Ask the sender for a new link.');
       return;
     }
-    window.location.href = 'bitcoincash:' + address + '?amount=' + bch;
-    setStatus('Opening your BCH wallet with the payment prefilled. Confirm to send on mainnet.');
-  };
-
-  payBtn.addEventListener('click', async () => {
-    if (!claim) {
-      setStatus('Link data is unavailable.');
-      return;
-    }
-    if (claim.chain === 'arc' || claim.chain === 'base') {
-      try {
-        await navigator.clipboard.writeText(claim.address);
-        setStatus('Address copied. Send ' + (claim.token || 'USDC') + ' on ' + (claim.chain === 'arc' ? 'Arc' : 'Base') + ' to it from your wallet.');
-      } catch (error) {
-        setStatus('Could not copy automatically. Address: ' + claim.address);
-      }
-      return;
-    }
-    if (claim.token) {
-      setStatus('This request is for ' + claim.token + '. Open it in a CashTokens-enabled BCH wallet to pay.');
-      return;
-    }
-    const signer = window.PagorSigner;
-    const canSign = Boolean(signer && window.PagorWallet && window.PagorWallet.connected && window.PAGOR_SIGNER_ENABLED === true);
-    if (!canSign) {
-      if (signer && window.PagorWallet && window.PagorWallet.connected) {
-        setStatus('In-app signing is not enabled yet. Opening your wallet instead.');
-      }
-      fallbackUri();
-      return;
-    }
-    try {
+    claim = d;
+    amountEl.textContent = money(d.amount, d.token, d.chain);
+    noteEl.textContent = d.note || 'Private payment via pagor';
+    addressEl.textContent = d.address || '-';
+    configurePayAction();
+    if (d.status && d.status !== 'open') {
       payBtn.disabled = true;
-      setStatus('Preparing the payment for review...');
-      const review = await signer.review({ to: claim.address, amountSats: claim.amount });
-      const built = await signer.build(review);
-      setStatus('Approve the signature in your wallet. Nothing is broadcast yet.');
-      signedTx = await signer.sign(review, built);
-      reviewText.textContent = review.summary + ' The transaction is signed but not broadcast.';
-      reviewBox.hidden = false;
-      setStatus('Signed. Review the details, then broadcast when you are ready.');
-    } catch (error) {
-      setStatus(error?.message || 'Could not prepare the payment. Your wallet app can still pay by URI.');
-      payBtn.disabled = false;
+      setStatus('This request is ' + d.status + '.');
     }
+  })
+  .catch(() => {
+    amountEl.textContent = 'Link unavailable';
+    noteEl.textContent = 'Check your connection and reload this page.';
+    payBtn.disabled = true;
   });
 
-  broadcastBtn.addEventListener('click', async () => {
-    if (!signedTx) return;
-    broadcastBtn.disabled = true;
-    setStatus('Broadcasting...');
-    try {
-      const txid = await window.PagorSigner.broadcast(signedTx);
-      signedTx = null;
-      reviewBox.hidden = true;
-      payBtn.disabled = true;
-      setStatus('Broadcast. Transaction id: ' + txid);
-    } catch (error) {
-      setStatus(error?.message || 'Broadcast failed. You can retry with your wallet.');
-      broadcastBtn.disabled = false;
-    }
-  });
-})();
+async function payWithPagorWallet() {
+  if (!claim) return;
+  if (!window.PagorUnlock) {
+    setStatus('Could not load the wallet. Reload the page and try again.');
+    return;
+  }
+  const unlocked = await window.PagorUnlock.request('Enter your passphrase to sign and send this payment.');
+  if (!unlocked) return;
+  const signer = window.PagorSigner;
+  try {
+    payBtn.disabled = true;
+    setStatus('Preparing the payment for review...');
+    const review = await signer.review({ to: claim.address, amountSats: claim.amount });
+    const built = await signer.build(review);
+    setStatus('Signing locally. Nothing is broadcast yet.');
+    signedTx = await signer.sign(review, built);
+    reviewText.textContent = review.summary + ' The transaction is signed but not broadcast.';
+    reviewBox.hidden = false;
+    setStatus('Signed. Review the details, then broadcast when you are ready.');
+  } catch (error) {
+    setStatus(error?.message || 'Could not prepare the payment from this wallet.');
+    payBtn.disabled = false;
+  }
+}
+
+broadcastBtn.addEventListener('click', async () => {
+  if (!signedTx) return;
+  broadcastBtn.disabled = true;
+  setStatus('Broadcasting...');
+  try {
+    const txid = await window.PagorSigner.broadcast(signedTx);
+    signedTx = null;
+    reviewBox.hidden = true;
+    payBtn.disabled = true;
+    setStatus('Broadcast. Transaction id: ' + txid);
+  } catch (error) {
+    setStatus(error?.message || 'Broadcast failed. You can retry with your wallet.');
+    broadcastBtn.disabled = false;
+  }
+});
 </script>
 </body></html>
