@@ -55,6 +55,33 @@ architecture rework session. Checked items are done, verified live, and on
       empty BCH addresses/xpub.
 - [ ] Confirm the above is done before the next production deploy.
 
+### Found this session: Links are not non-custodial -- needs a real fix
+
+- [ ] **Bind Link addresses to the receiving user's own wallet.** Right now
+      every BCH Link platform-wide pays into one operator-held address
+      (`PAGOR_RECEIVE_ADDRESS`/`PAGOR_TOKEN_ADDRESS`), unrelated to who
+      created the link. Whoever holds that address's key receives every
+      Link payment on the platform, not the individual Pagor user. Proposed
+      fix (not yet built, scoping before starting):
+      1. Add an `EvmAddress` field on the user record, parallel to the
+         existing `WalletAddress` (BCH) field that already exists but is
+         currently unused by link creation.
+      2. Auto-register a user's address the moment their browser creates
+         or unlocks a Pagor-held key (it's just a public address, safe to
+         send), instead of requiring a manual step.
+      3. Let a user without a Pagor-held key paste in an external address
+         instead (Paytaca, OKX Wallet, MetaMask, etc) -- the existing
+         `LinkWallet` endpoint already accepts an arbitrary valid address,
+         it just needs a Settings UI entry point and an EVM counterpart.
+      4. `CreateLink` takes a chain, and uses that user's own registered
+         address for it instead of the operator xpub/fallback. Creating a
+         link with no registered address for that chain should be refused,
+         not silently fall back to the operator's address.
+      This also unblocks Arc/Base support on Links (today Links are
+      BCH/PUSD only -- the address-generation code has no EVM path at
+      all), since once a link uses the user's own registered address, it
+      works the same way regardless of chain.
+
 ### Next up (agreed to start now)
 
 - [ ] **Incoming funds visibility.** A recipient's Pagor wallet should
@@ -67,9 +94,24 @@ architecture rework session. Checked items are done, verified live, and on
       limiting, and a real security-review pass on the Supabase schema/RLS
       (not a rebuild -- the account/session/store layer already supports
       many users).
-- [ ] **Cross-chain payment bridging**: payer pays in whichever chain they
-      have, payee receives in whichever chain they chose. Explicitly a
-      later phase, after send/payroll are solid.
+- [ ] **Cross-chain / cross-asset bridging on receive**: payer pays with
+      whatever they're holding (BCH, PUSD, USDC, USDG...), payee receives
+      in whatever they requested on the link, bridged automatically.
+      Explicitly a later phase, after Links are fixed (above) and
+      send/payroll are solid. Needs real research before committing to an
+      approach (liquidity source, who takes slippage/fee risk, which
+      bridge/DEX integrations are trustworthy).
+- [ ] **Fiat on/off-ramp via bank, bridged privately to crypto**: a payer
+      who refuses or can't pay in crypto pays a Pagor Link with a normal
+      bank transfer; Pagor privately routes/converts it to whatever the
+      payee actually requested, without the payer seeing the payee's
+      wallet details. Real motivating case: someone on X asking how to
+      get paid by a brand that won't pay in crypto, told to try Grey, then
+      asking whether Grey even supports creating a payment link like this.
+      Needs a licensed fiat on/off-ramp partner and real compliance
+      research (money transmission rules) before any build decision --
+      flag clearly if this turns out not to be buildable within Pagor's
+      current scope, rather than attempting it half-researched.
 - [ ] **Post-quantum research**: secp256k1 and Ed25519 are both broken by a
       sufficiently large quantum computer. Watch-and-plan, not urgent --
       PQ wallet standards aren't settled yet. Research properly once the
