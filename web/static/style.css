@@ -676,12 +676,17 @@ html,body{max-width:100%;overflow-x:clip}
 .faq-title{font:600 clamp(38px,5vw,64px)/1.05 'Nunito Sans',Inter,sans-serif;letter-spacing:-.045em;color:#0B1B33;margin:0}
 .faq-sub{font-size:15px;color:#5B6472;margin-top:12px}
 .faq-section .faq-list{display:grid;gap:0;max-width:none}
-.faq-section .faq-item{background:linear-gradient(135deg,#EAF1FF,#C9D8FF);color:#0B1B33;border:0;border-radius:28px;margin-top:-10px;overflow:hidden;box-shadow:0 22px 50px -30px rgba(11,30,63,.45)}
+.faq-section .faq-item{background:linear-gradient(135deg,#EAF1FF,#DAE4FF);color:#0B1B33;border:0;border-radius:28px;margin-top:-10px;overflow:hidden;box-shadow:0 22px 50px -30px rgba(11,30,63,.45)}
 .faq-section .faq-item:first-child{margin-top:0}
-.faq-section .faq-item:nth-child(2){background:linear-gradient(135deg,#C9D8FF,#8FA8FF)}
-.faq-section .faq-item:nth-child(3){background:linear-gradient(135deg,#6E8FFF,#2A5CE6);color:#fff}
-.faq-section .faq-item:nth-child(4){background:linear-gradient(135deg,#2A5CE6,#153C9E);color:#fff}
-.faq-section .faq-item:nth-child(5){background:linear-gradient(135deg,#153C9E,#07152F);color:#fff}
+.faq-section .faq-item:nth-child(2){background:linear-gradient(135deg,#DAE4FF,#C9D8FF)}
+.faq-section .faq-item:nth-child(3){background:linear-gradient(135deg,#C9D8FF,#ACC0FF)}
+.faq-section .faq-item:nth-child(4){background:linear-gradient(135deg,#ACC0FF,#8FA8FF)}
+.faq-section .faq-item:nth-child(5){background:linear-gradient(135deg,#8FA8FF,#5C82F2)}
+.faq-section .faq-item:nth-child(6){background:linear-gradient(135deg,#5C82F2,#2A5CE6);color:#fff}
+.faq-section .faq-item:nth-child(7){background:linear-gradient(135deg,#2A5CE6,#204CC2);color:#fff}
+.faq-section .faq-item:nth-child(8){background:linear-gradient(135deg,#204CC2,#153C9E);color:#fff}
+.faq-section .faq-item:nth-child(9){background:linear-gradient(135deg,#153C9E,#0E2866);color:#fff}
+.faq-section .faq-item:nth-child(10){background:linear-gradient(135deg,#0E2866,#07152F);color:#fff}
 .faq-section .faq-q{color:inherit;padding:24px 30px;font:600 clamp(18px,2vw,24px)/1.25 'Nunito Sans',Inter,sans-serif;letter-spacing:-.02em}
 .faq-section .faq-q:hover{color:inherit;opacity:.85}
 .faq-section .faq-a p{color:inherit;opacity:.82;padding:0 30px 26px;font-size:14px;line-height:1.7;max-width:none}
