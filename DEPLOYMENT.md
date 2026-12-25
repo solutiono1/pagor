@@ -3,7 +3,7 @@
 Three services, one flow:
 
 - Cloudflare Pages serves the static frontend from `web/`.
-- Railway runs the Go API.
+- Render runs the Go API on its free plan.
 - Supabase stores records if the API runs on a stateless host.
 
 ## 1. Supabase
@@ -14,11 +14,18 @@ Copy the project URL and the service role key. The service role key stays on Ren
 
 If Supabase is not configured, the Go server falls back to `data/pagor.json` on a local disk. That is fine for local testing and not safe for a stateless host.
 
-## 2. Railway
+## 2. Render
 
-Connect the GitHub repo in Railway as a web service. Build and start settings live in `.railway/railway.ts` using Railway Infrastructure as Code. Railway supplies `PORT`, and the server reads it.
+Build and start settings live in `render.yaml` at the repo root.
 
-To change Railway configuration, edit `.railway/railway.ts`, then run `railway config plan` and `railway config apply` from the repo root. On a fresh clone, install the evaluator first with `cd .railway && npm install`. Variables stay unmanaged so secrets are not written into source. The old `railway.json` was removed after migration.
+1. In Render, choose New, then Blueprint, and connect `solutiono1/pagor`.
+2. Enter the variables Render asks for. When moving from Railway, copy them from the `pagor-api` service there. Use the `PAGOR_*` names and skip the old `EDJ_*` ones.
+3. Wait for the deploy, then open `/api/health` on the service's `onrender.com` address.
+4. Add `api.usepagor.xyz` as a custom domain on the service, and change the `api` CNAME in DNS to the target Render shows. The frontend needs no change.
+
+Free services sleep after 15 minutes without traffic, and the next request waits about a minute. An uptime monitor that requests `/api/health` every 10 minutes keeps the API awake. One service running all month fits in the 750 free hours only if it is the only free service in the Render workspace.
+
+`/api/health` does not touch the database, so that monitor does not stop Supabase from pausing an inactive free project.
 
 Set these environment variables:
 
@@ -34,17 +41,17 @@ Set these environment variables:
 | `PAGOR_KMS_TOKEN` | Optional bearer token for the KMS endpoint |
 | `PAGOR_ELECTRUM_HOST` | Electrum host:port for UTXO reads and broadcast |
 | `PAGOR_PUBLIC_ORIGIN` | Cloudflare Pages origin, for CORS |
-| `PAGOR_TRUST_PROXY_HEADERS` | Set to `true` on Railway. Tells the login/signup rate limiter to key on the real client IP from `X-Forwarded-For`, which Railway's edge sets itself. Leave unset anywhere a client could reach the server directly, since an unprivileged caller could otherwise set that header to any value and get a fresh rate-limit bucket on every request |
+| `PAGOR_TRUST_PROXY_HEADERS` | Set to `true` on Render, through `render.yaml`. Tells the login/signup rate limiter to key on the real client IP from `X-Forwarded-For`, which Render's edge sets itself. Leave unset anywhere a client could reach the server directly, since an unprivileged caller could otherwise set that header to any value and get a fresh rate-limit bucket on every request |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
 
-Railway supplies `PORT`. The server reads it automatically.
+Render supplies `PORT`. The server reads it automatically.
 
 After deployment, check:
 
 ```bash
-curl https://<railway-service>/api/health
-curl https://<railway-service>/api/config
+curl https://<render-service>/api/health
+curl https://<render-service>/api/config
 ```
 
 ## 3. Cloudflare Pages
@@ -54,13 +61,13 @@ Connect the GitHub repo as a Pages project. Set the build output directory to `w
 Before deploying, set the API base URL in `web/static/config.js`:
 
 ```js
-window.PAGOR_API_BASE = 'https://<railway-service>';
+window.PAGOR_API_BASE = 'https://<render-service>';
 ```
 
 Or use the helper script:
 
 ```bash
-PAGOR_API_BASE=https://<railway-service> ./scripts/deploy-cloudflare.sh
+PAGOR_API_BASE=https://<render-service> ./scripts/deploy-cloudflare.sh
 ```
 
 Every page loads `config.js` before the app scripts. All fetches prepend `window.PAGOR_API_BASE`, so the frontend can talk to Render when hosted on Cloudflare.
@@ -111,10 +118,10 @@ Set `DRY_RUN=1` to print the transaction without broadcasting. On a real run, re
 | Supabase project ID | `ibabwmpllpcckxhdeyvz` |
 | Supabase URL | `https://ibabwmpllpcckxhdeyvz.supabase.co` |
 | Supabase schema | Applied with migration `edj_initial_schema` |
-| Railway project | `pagor` (`c93645db-f49e-4f71-9ca2-fa5b29c95b8f`) |
-| Railway service | `pagor-api` (`5987ac36-c245-46fd-86e8-60e6021fa1a8`) |
-| Railway API URL | `https://api.usepagor.xyz` |
+| Render service | `pagor-api`, from `render.yaml` |
+| API URL | `https://api.usepagor.xyz` |
+| Previous host | Railway project `pagor`, offline since 2026-12-21. Keep it until Render is verified |
 | Cloudflare Pages project | `pagor` |
 | Cloudflare Pages URL | `https://usepagor.xyz` |
 
-The service role key is not stored in this repository. Add it as `SUPABASE_SERVICE_ROLE_KEY` in Railway.
+The service role key is not stored in this repository. Add it as `SUPABASE_SERVICE_ROLE_KEY` in Render.

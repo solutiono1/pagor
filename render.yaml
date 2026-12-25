@@ -1,0 +1,38 @@
+# Render Blueprint for the Go API. The frontend stays on Cloudflare Pages.
+# Variables marked `sync: false` are entered in the Render dashboard, never here.
+services:
+  - type: web
+    name: pagor-api
+    runtime: go
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: go build -o bin/pagor ./cmd/pagor
+    startCommand: ./bin/pagor
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    buildFilter:
+      # The API also serves web/, but production traffic for it goes to Cloudflare.
+      paths:
+        - cmd/**
+        - internal/**
+        - go.mod
+        - go.sum
+        - render.yaml
+    envVars:
+      - key: PAGOR_TRUST_PROXY_HEADERS
+        value: "true"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: PAGOR_PUBLIC_ORIGIN
+        sync: false
+      - key: PAGOR_RECEIVE_ADDRESS
+        sync: false
+      - key: PAGOR_TOKEN_ADDRESS
+        sync: false
+      - key: PAGOR_ELECTRUM_HOST
+        sync: false
