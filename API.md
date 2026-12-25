@@ -57,7 +57,7 @@ A background job purges users, sessions and their records after the window close
 
 ## Health
 
-`GET /api/health` returns `{"status":"ok","engine":"pagor"}`.
+`GET /api/health` returns `{"status":"ok","engine":"pagor","database":"ok"}`. `database` is `ok`, `error`, `checking` right after a start, or `local` when Supabase is not configured. The database is queried at most once every 5 minutes.
 
 ## Links
 

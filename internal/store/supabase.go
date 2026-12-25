@@ -71,6 +71,14 @@ func newSupabase(baseURL, key string, withSigner bool) (*Supabase, *core.Signer,
 	return s, signer, nil
 }
 
+// Ping runs a small read query against the database.
+func (s *Supabase) Ping() error {
+	var rows []struct {
+		Key string `json:"key"`
+	}
+	return s.request(http.MethodGet, "meta", url.Values{"select": {"key"}, "limit": {"1"}}, nil, &rows)
+}
+
 func (s *Supabase) request(method, table string, query url.Values, body any, out any) error {
 	endpoint := s.baseURL + "/rest/v1/" + table
 	if len(query) > 0 {

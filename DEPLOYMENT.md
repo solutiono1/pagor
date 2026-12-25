@@ -25,7 +25,7 @@ Build and start settings live in `render.yaml` at the repo root.
 
 Free services sleep after 15 minutes without traffic, and the next request waits about a minute. An uptime monitor that requests `/api/health` every 10 minutes keeps the API awake. One service running all month fits in the 750 free hours only if it is the only free service in the Render workspace.
 
-`/api/health` does not touch the database, so that monitor does not stop Supabase from pausing an inactive free project.
+`/api/health` also runs a small database query, at most once every 5 minutes, so the same monitor keeps a free Supabase project active. Its `database` field shows `error` if Supabase cannot be reached.
 
 Set these environment variables:
 

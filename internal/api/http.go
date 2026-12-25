@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"sort"
 	"strings"
@@ -28,6 +29,10 @@ type Server struct {
 	Store    store.Store
 	Signer   core.ProofSigner
 	Electrum *chain.Electrum
+
+	dbMu        sync.Mutex
+	dbCheckedAt time.Time
+	dbStatus    string
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -41,7 +46,45 @@ func fail(w http.ResponseWriter, code int, msg string) {
 }
 
 func (s *Server) Health(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "engine": "pagor"})
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "engine": "pagor", "database": s.databaseStatus()})
+}
+
+// pinger is implemented by stores backed by a remote database.
+type pinger interface {
+	Ping() error
+}
+
+const databaseCheckInterval = 5 * time.Minute
+
+// databaseStatus returns the last known database state and, at most once per
+// databaseCheckInterval, starts a fresh check in the background. The check is
+// a real query, so a monitor on /api/health also keeps a free Supabase project
+// from being paused for inactivity. It never delays or fails the health
+// response: restarting the API cannot fix a database outage.
+func (s *Server) databaseStatus() string {
+	db, ok := s.Store.(pinger)
+	if !ok {
+		return "local"
+	}
+	s.dbMu.Lock()
+	defer s.dbMu.Unlock()
+	if s.dbStatus == "" {
+		s.dbStatus = "checking"
+	}
+	if time.Since(s.dbCheckedAt) >= databaseCheckInterval {
+		s.dbCheckedAt = time.Now()
+		go func() {
+			status := "ok"
+			if err := db.Ping(); err != nil {
+				log.Printf("database check failed: %v", err)
+				status = "error"
+			}
+			s.dbMu.Lock()
+			s.dbStatus = status
+			s.dbMu.Unlock()
+		}()
+	}
+	return s.dbStatus
 }
 
 type linkRequest struct {
