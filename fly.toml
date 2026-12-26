@@ -1,0 +1,33 @@
+# Go API on Fly.io. The frontend stays on Cloudflare Pages.
+# Secrets are set with `fly secrets import`, never here.
+#
+# Cost guard: one smallest machine, no volumes, no autoscaling. Deploy with
+# `fly deploy --ha=false`, because Fly otherwise creates a second machine.
+app = "pagor-api"
+primary_region = "iad"
+
+[env]
+  PORT = "8080"
+  PAGOR_PUBLIC_ORIGIN = "https://usepagor.xyz"
+  PAGOR_TRUST_PROXY_HEADERS = "true"
+  PAGOR_CLIENT_IP_HEADER = "Fly-Client-IP"
+  GOOGLE_CLIENT_ID = "146518974987-4oe4a18mkqirdu4fhh1ui0fuqkvu6gsg.apps.googleusercontent.com"
+  SUPABASE_URL = "https://ibabwmpllpcckxhdeyvz.supabase.co"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "60s"
+    timeout = "5s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

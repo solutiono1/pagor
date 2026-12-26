@@ -31,7 +31,7 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 | Area | State |
 |---|---|
 | Domain | `usepagor.xyz` is live on Cloudflare Pages. |
-| API | Go server on Render, service `pagor-api`, at `https://api.usepagor.xyz`. |
+| API | Go server on Fly.io, app `pagor-api`, at `https://api.usepagor.xyz`. |
 | Frontend | Cloudflare Pages serves the current build. |
 | Database | Supabase PostgreSQL in production. Local JSON file for development only. |
 | Signing | BCH keys are created on the device or imported, then sign locally after review. Proof signing uses local Ed25519 or an external KMS/HSM endpoint. `PAGOR_SIGNER_ENABLED` gates future browser-wallet signing. |
@@ -134,7 +134,8 @@ Open `http://localhost:8080`.
 | `PAGOR_KMS_SIGN_URL` | none | Remote proof signer endpoint. Disables local signing key generation |
 | `PAGOR_KMS_TOKEN` | none | Bearer token for the KMS endpoint |
 | `PAGOR_PUBLIC_ORIGIN` | `*` | Allowed CORS origin for the deployed API |
-| `PAGOR_TRUST_PROXY_HEADERS` | `false` | Set to `true` only behind a reverse proxy that itself sets `X-Forwarded-For` (e.g. Render). Lets the login/signup rate limiter key on the real client IP |
+| `PAGOR_TRUST_PROXY_HEADERS` | `false` | Set to `true` only behind a reverse proxy that itself sets the client IP header. Lets the login/signup rate limiter key on the real client IP |
+| `PAGOR_CLIENT_IP_HEADER` | `X-Forwarded-For` | Header holding the client IP. `Fly-Client-IP` on Fly.io |
 | `SUPABASE_URL` | none | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | none | Backend-only Supabase key |
 | `PAGOR_DATA_FILE` | `data/pagor.json` | Local store path when Supabase is not configured |
@@ -227,7 +228,7 @@ The agent can create links up to the ceiling and submit encrypted payroll. It ca
 - [MCP.md](MCP.md) covers the agent server.
 - [V3-PLAN.md](V3-PLAN.md) records the product decisions and build order.
 - [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md) maps external review findings to what shipped.
-- [DEPLOYMENT.md](DEPLOYMENT.md) covers Render, Cloudflare Pages and Supabase.
+- [DEPLOYMENT.md](DEPLOYMENT.md) covers Fly.io, Cloudflare Pages and Supabase.
 - [ARCHITECTURE.md](ARCHITECTURE.md) covers trust boundaries.
 - [ASSETS.md](ASSETS.md) records third-party media and font licenses.
 

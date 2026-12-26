@@ -3,29 +3,30 @@
 Three services, one flow:
 
 - Cloudflare Pages serves the static frontend from `web/`.
-- Render runs the Go API on its free plan.
+- Fly.io runs the Go API.
 - Supabase stores records if the API runs on a stateless host.
 
 ## 1. Supabase
 
 Create a Supabase project. Run `supabase/schema.sql` in the SQL editor. It creates tables for links, payroll runs, proofs, users, sessions, notifications, and the signing key.
 
-Copy the project URL and the service role key. The service role key stays on Render. It is never sent to the browser.
+Copy the project URL and the service role key. The service role key stays on Fly.io. It is never sent to the browser.
 
 If Supabase is not configured, the Go server falls back to `data/pagor.json` on a local disk. That is fine for local testing and not safe for a stateless host.
 
-## 2. Render
+## 2. Fly.io
 
-Build and start settings live in `render.yaml` at the repo root.
+The image is built from `Dockerfile`. Settings and public values live in `fly.toml`; secrets are set with `fly secrets import`.
 
-1. In Render, choose New, then Blueprint, and connect `solutiono1/pagor`.
-2. Enter the variables Render asks for. When moving from Railway, copy them from the `pagor-api` service there. Use the `PAGOR_*` names and skip the old `EDJ_*` ones.
-3. Wait for the deploy, then open `/api/health` on the service's `onrender.com` address.
-4. Add `api.usepagor.xyz` as a custom domain on the service, and change the `api` CNAME in DNS to the target Render shows. The frontend needs no change.
+1. Install `flyctl`, then run `fly auth login`. The free monthly usage needs a card on the account.
+2. Run `fly apps create pagor-api`. If the name is taken, choose another and change `app` in `fly.toml`.
+3. Run `fly secrets import --stage`, paste one `NAME=value` per line, and press Ctrl+D. Set `SUPABASE_SERVICE_ROLE_KEY`, `PAGOR_RECEIVE_ADDRESS`, `PAGOR_TOKEN_ADDRESS` and `PAGOR_ELECTRUM_HOST`.
+4. Run `fly deploy --ha=false`, then open `https://pagor-api.fly.dev/api/health`.
+5. Run `fly certs add api.usepagor.xyz` and point the `api` CNAME at `pagor-api.fly.dev`. Keep the record DNS-only in Cloudflare: with its proxy on, `Fly-Client-IP` would hold Cloudflare's address.
 
-Free services sleep after 15 minutes without traffic, and the next request waits about a minute. An uptime monitor that requests `/api/health` every 10 minutes keeps the API awake. One service running all month fits in the 750 free hours only if it is the only free service in the Render workspace.
+Always deploy with `--ha=false`. Without it, the first deploy creates two machines. Going over the monthly free usage bills the whole month, so check usage in the Fly dashboard.
 
-`/api/health` also runs a small database query, at most once every 5 minutes, so the same monitor keeps a free Supabase project active. Its `database` field shows `error` if Supabase cannot be reached.
+`/api/health` runs a small database query, at most once every 5 minutes. Fly calls it every minute, which keeps a free Supabase project active. Its `database` field shows `error` if Supabase cannot be reached.
 
 Set these environment variables:
 
@@ -41,17 +42,18 @@ Set these environment variables:
 | `PAGOR_KMS_TOKEN` | Optional bearer token for the KMS endpoint |
 | `PAGOR_ELECTRUM_HOST` | Electrum host:port for UTXO reads and broadcast |
 | `PAGOR_PUBLIC_ORIGIN` | Cloudflare Pages origin, for CORS |
-| `PAGOR_TRUST_PROXY_HEADERS` | Set to `true` on Render, through `render.yaml`. Tells the login/signup rate limiter to key on the real client IP from `X-Forwarded-For`, which Render's edge sets itself. Leave unset anywhere a client could reach the server directly, since an unprivileged caller could otherwise set that header to any value and get a fresh rate-limit bucket on every request |
+| `PAGOR_TRUST_PROXY_HEADERS` | `true` in `fly.toml`. Tells the login/signup rate limiter to key on the real client IP from the header below. Leave unset anywhere a client could reach the server directly, since a caller could otherwise forge the header and get a fresh rate-limit bucket on every request |
+| `PAGOR_CLIENT_IP_HEADER` | Header holding the client IP, defaults to `X-Forwarded-For`. Must be `Fly-Client-IP` on Fly.io, which keeps forged `X-Forwarded-For` values |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
 
-Render supplies `PORT`. The server reads it automatically.
+`fly.toml` sets `PORT`. The server reads it automatically.
 
 After deployment, check:
 
 ```bash
-curl https://<render-service>/api/health
-curl https://<render-service>/api/config
+curl https://pagor-api.fly.dev/api/health
+curl https://pagor-api.fly.dev/api/config
 ```
 
 ## 3. Cloudflare Pages
@@ -61,16 +63,16 @@ Connect the GitHub repo as a Pages project. Set the build output directory to `w
 Before deploying, set the API base URL in `web/static/config.js`:
 
 ```js
-window.PAGOR_API_BASE = 'https://<render-service>';
+window.PAGOR_API_BASE = 'https://pagor-api.fly.dev';
 ```
 
 Or use the helper script:
 
 ```bash
-PAGOR_API_BASE=https://<render-service> ./scripts/deploy-cloudflare.sh
+PAGOR_API_BASE=https://pagor-api.fly.dev ./scripts/deploy-cloudflare.sh
 ```
 
-Every page loads `config.js` before the app scripts. All fetches prepend `window.PAGOR_API_BASE`, so the frontend can talk to Render when hosted on Cloudflare.
+Every page loads `config.js` before the app scripts. All fetches prepend `window.PAGOR_API_BASE`, so the frontend can talk to the API when hosted on Cloudflare.
 
 For a single-origin deploy, leave `PAGOR_API_BASE` empty and serve everything from the Go server.
 
@@ -118,10 +120,10 @@ Set `DRY_RUN=1` to print the transaction without broadcasting. On a real run, re
 | Supabase project ID | `ibabwmpllpcckxhdeyvz` |
 | Supabase URL | `https://ibabwmpllpcckxhdeyvz.supabase.co` |
 | Supabase schema | Applied with migration `edj_initial_schema` |
-| Render service | `pagor-api`, from `render.yaml` |
+| Fly.io app | `pagor-api`, from `fly.toml` |
 | API URL | `https://api.usepagor.xyz` |
-| Previous host | Railway project `pagor`, offline since 2026-12-21. Keep it until Render is verified |
+| Previous host | Railway project `pagor`, offline since 2026-12-21. Keep it until Fly.io is verified |
 | Cloudflare Pages project | `pagor` |
 | Cloudflare Pages URL | `https://usepagor.xyz` |
 
-The service role key is not stored in this repository. Add it as `SUPABASE_SERVICE_ROLE_KEY` in Render.
+The service role key is not stored in this repository. Add it as `SUPABASE_SERVICE_ROLE_KEY` in Fly.io.

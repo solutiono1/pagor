@@ -134,17 +134,28 @@ func (l *attemptLimiter) allow(key string) bool {
 	return true
 }
 
-// trustProxyHeaders controls whether X-Forwarded-For is honored for rate
+// trustProxyHeaders controls whether a proxy header is honored for rate
 // limiting. It must only be enabled when the server sits behind a reverse
-// proxy that itself sets (overwrites, not appends to) this header, such as
-// Railway's edge. Otherwise any client can pick a fresh IP on every request
+// proxy that itself sets (overwrites, not appends to) the header named by
+// clientIPHeader. Otherwise any client can pick a fresh IP on every request
 // and get a fresh rate-limit bucket, defeating the login/signup limiter
 // entirely.
 var trustProxyHeaders = os.Getenv("PAGOR_TRUST_PROXY_HEADERS") == "true"
 
+// clientIPHeader is the header that carries the real client IP. Fly.io keeps
+// client-supplied X-Forwarded-For values, so it needs Fly-Client-IP here.
+var clientIPHeader = headerOrDefault(os.Getenv("PAGOR_CLIENT_IP_HEADER"))
+
+func headerOrDefault(name string) string {
+	if name == "" {
+		return "X-Forwarded-For"
+	}
+	return name
+}
+
 func clientIP(r *http.Request) string {
 	if trustProxyHeaders {
-		if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+		if forwarded := r.Header.Get(clientIPHeader); forwarded != "" {
 			return strings.TrimSpace(strings.Split(forwarded, ",")[0])
 		}
 	}
