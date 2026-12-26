@@ -31,7 +31,7 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 | Area | State |
 |---|---|
 | Domain | `usepagor.xyz` is live on Cloudflare Pages. |
-| API | Go server on Fly.io, app `pagor-api`, at `https://api.usepagor.xyz`. |
+| API | Go server on Fly.io, app `usepagor-api`, at `https://api.usepagor.xyz`. |
 | Frontend | Cloudflare Pages serves the current build. |
 | Database | Supabase PostgreSQL in production. Local JSON file for development only. |
 | Signing | BCH keys are created on the device or imported, then sign locally after review. Proof signing uses local Ed25519 or an external KMS/HSM endpoint. `PAGOR_SIGNER_ENABLED` gates future browser-wallet signing. |

@@ -19,10 +19,10 @@ If Supabase is not configured, the Go server falls back to `data/pagor.json` on 
 The image is built from `Dockerfile`. Settings and public values live in `fly.toml`; secrets are set with `fly secrets import`.
 
 1. Install `flyctl`, then run `fly auth login`. The free monthly usage needs a card on the account.
-2. Run `fly apps create pagor-api`. If the name is taken, choose another and change `app` in `fly.toml`.
+2. Run `fly apps create usepagor-api`. If the name is taken, choose another and change `app` in `fly.toml`.
 3. Run `fly secrets import --stage`, paste one `NAME=value` per line, and press Ctrl+D. Set `SUPABASE_SERVICE_ROLE_KEY`, `PAGOR_RECEIVE_ADDRESS`, `PAGOR_TOKEN_ADDRESS` and `PAGOR_ELECTRUM_HOST`.
-4. Run `fly deploy --ha=false`, then open `https://pagor-api.fly.dev/api/health`.
-5. Run `fly certs add api.usepagor.xyz` and point the `api` CNAME at `pagor-api.fly.dev`. Keep the record DNS-only in Cloudflare: with its proxy on, `Fly-Client-IP` would hold Cloudflare's address.
+4. Run `fly deploy --ha=false`, then open `https://usepagor-api.fly.dev/api/health`.
+5. Run `fly certs add api.usepagor.xyz` and point the `api` CNAME at `usepagor-api.fly.dev`. Keep the record DNS-only in Cloudflare: with its proxy on, `Fly-Client-IP` would hold Cloudflare's address.
 
 Always deploy with `--ha=false`. Without it, the first deploy creates two machines. Going over the monthly free usage bills the whole month, so check usage in the Fly dashboard.
 
@@ -52,8 +52,8 @@ Set these environment variables:
 After deployment, check:
 
 ```bash
-curl https://pagor-api.fly.dev/api/health
-curl https://pagor-api.fly.dev/api/config
+curl https://usepagor-api.fly.dev/api/health
+curl https://usepagor-api.fly.dev/api/config
 ```
 
 ## 3. Cloudflare Pages
@@ -63,13 +63,13 @@ Connect the GitHub repo as a Pages project. Set the build output directory to `w
 Before deploying, set the API base URL in `web/static/config.js`:
 
 ```js
-window.PAGOR_API_BASE = 'https://pagor-api.fly.dev';
+window.PAGOR_API_BASE = 'https://usepagor-api.fly.dev';
 ```
 
 Or use the helper script:
 
 ```bash
-PAGOR_API_BASE=https://pagor-api.fly.dev ./scripts/deploy-cloudflare.sh
+PAGOR_API_BASE=https://usepagor-api.fly.dev ./scripts/deploy-cloudflare.sh
 ```
 
 Every page loads `config.js` before the app scripts. All fetches prepend `window.PAGOR_API_BASE`, so the frontend can talk to the API when hosted on Cloudflare.
@@ -120,7 +120,7 @@ Set `DRY_RUN=1` to print the transaction without broadcasting. On a real run, re
 | Supabase project ID | `ibabwmpllpcckxhdeyvz` |
 | Supabase URL | `https://ibabwmpllpcckxhdeyvz.supabase.co` |
 | Supabase schema | Applied with migration `edj_initial_schema` |
-| Fly.io app | `pagor-api`, from `fly.toml` |
+| Fly.io app | `usepagor-api`, from `fly.toml` |
 | API URL | `https://api.usepagor.xyz` |
 | Previous host | Railway project `pagor`, offline since 2026-12-21. Keep it until Fly.io is verified |
 | Cloudflare Pages project | `pagor` |

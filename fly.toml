@@ -3,7 +3,7 @@
 #
 # Cost guard: one smallest machine, no volumes, no autoscaling. Deploy with
 # `fly deploy --ha=false`, because Fly otherwise creates a second machine.
-app = "pagor-api"
+app = "usepagor-api"
 primary_region = "iad"
 
 [env]
