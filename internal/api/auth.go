@@ -430,7 +430,7 @@ func (s *Server) Assistant(w http.ResponseWriter, r *http.Request) {
 	link := "/#how"
 	switch {
 	case strings.Contains(m, "link"):
-		answer = "Open Links in the sidebar, enter an amount and asset, then create the link. The amount is not published on-chain."
+		answer = "Open Links, enter an amount and asset, then create the link. The amount is not published on-chain."
 		link = "/links"
 	case strings.Contains(m, "payroll") || strings.Contains(m, "pay people") || strings.Contains(m, "team"):
 		answer = "Upload a CSV with columns name,address,amount. Review the public view before paying."

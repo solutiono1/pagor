@@ -427,9 +427,16 @@ if (list) {
   }
 
   build();
-  for (const chain of liveChains) {
-    const adapter = adapters.get(chain.id);
-    if (adapter.restore) adapter.restore().catch(() => {});
+  const restored = Promise.allSettled(liveChains.map((chain) => adapters.get(chain.id).restore?.()));
+
+  // The Send shortcut on Home links to /wallet#send. Open the form once the
+  // saved wallets are back and the unlock prompt has loaded.
+  if (sendBtn && location.hash === '#send') {
+    history.replaceState(null, '', location.pathname);
+    const pageLoaded = document.readyState === 'complete'
+      ? Promise.resolve()
+      : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+    Promise.all([restored, pageLoaded]).then(() => sendBtn.click());
   }
   window.addEventListener('pagor-wallet-ready', refresh);
   window.addEventListener('pagor-wallet-disconnect', refresh);
