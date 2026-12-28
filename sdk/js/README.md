@@ -32,7 +32,7 @@ console.log(link.claimUrl)
 | `getLink(id)` | Read a link |
 | `submitPayroll(csv, filename)` | Upload a payroll CSV |
 | `getPayroll(id)` | Read a payroll run |
-| `createProof({ subject, threshold, expiresInDays })` | Create a signed statement |
+| `createProof({ subject, threshold, expiresInDays, address, signedAt, signature })` | Create a balance-checked statement, signed by the wallet |
 | `getProof(id)` | Read a statement |
 | `me()` | Read the current account |
 | `logout()` | Delete the server session |

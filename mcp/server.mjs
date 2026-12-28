@@ -29,27 +29,13 @@ const TOOLS = [
     }
   },
   {
-    name: 'createProof',
-    description: 'Create a signed threshold statement with an optional on-chain anchor commitment.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        subject: { type: 'string' },
-        threshold: { type: 'integer', minimum: 1 },
-        expiresInDays: { type: 'integer', minimum: 1 },
-        anchor: { type: 'object' }
-      },
-      required: ['subject', 'threshold']
-    }
-  },
-  {
     name: 'getLink',
     description: 'Read a private payment link by id.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }
   },
   {
     name: 'getProof',
-    description: 'Read a public signed statement by id. The raw anchor stays hidden until disclosed by its owner.',
+    description: 'Read a public signed statement by id. Rely on it only when balanceChecked is true and it has not expired.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] }
   }
 ];
@@ -125,17 +111,6 @@ export function createHandler(options = {}) {
     if (name === 'submitPayroll') {
       const payload = await encryptRows(args.rows, args.passphrase);
       return call('/api/private-payroll', 'POST', payload);
-    }
-    if (name === 'createProof') {
-      if (!args.subject || !Number.isInteger(args.threshold) || args.threshold <= 0) {
-        throw new Error('subject and a positive integer threshold are required');
-      }
-      return call('/api/disclose', 'POST', {
-        subject: args.subject,
-        threshold: args.threshold,
-        expiresInDays: args.expiresInDays || 30,
-        anchor: args.anchor || null
-      });
     }
     if (name === 'getLink') {
       if (!args.id) throw new Error('id is required');

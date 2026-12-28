@@ -1,6 +1,8 @@
 /portfolio    /app 200
 /links        /app 200
 /payroll      /app 200
+/payroll/new  /payroll 302
+/payroll/*    /app 200
 /proofs       /app 200
 /transactions /app 200
 /wallet       /app 200
@@ -8,6 +10,6 @@
 /profile      /app 200
 /settings     /app 200
 
-/proof/new    /proof/new 200
+/proof/new    /proofs 302
 /l/*          /l/claim 200
 /proof/*      /proof/view 200

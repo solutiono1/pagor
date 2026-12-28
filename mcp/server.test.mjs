@@ -18,7 +18,7 @@ test('initialize and tools/list expose the payment primitives', async () => {
   assert.equal(init.result.serverInfo.name, 'pagor');
   const list = await handle({ id: 2, method: 'tools/list' });
   const names = list.result.tools.map((tool) => tool.name);
-  for (const name of ['createLink', 'submitPayroll', 'createProof', 'getLink', 'getProof']) {
+  for (const name of ['createLink', 'submitPayroll', 'getLink', 'getProof']) {
     assert.ok(names.includes(name), name + ' missing');
   }
 });

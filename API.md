@@ -105,25 +105,49 @@ Valid statuses are `signed`, `broadcast` and `failed`. A result already marked `
 
 ## Disclosure
 
-`POST /api/disclose` requires the bearer token.
+`POST /api/disclose` requires the bearer token and a signature from the wallet being checked.
+
 ```json
 {
   "subject": "Lender X",
   "threshold": 1000000,
   "expiresInDays": 30,
-  "anchor": { "txid": "<confirmed txid>", "vout": 0, "amount": 25000 }
+  "address": "bitcoincash:q...",
+  "signedAt": "2026-12-28T12:00:00Z",
+  "signature": "<base64>"
 }
 ```
-The `anchor` is optional. When present, the txid, output index and amount are inside the signed claim, so changing them invalidates the signature. `201` response:
-```json
-{ "id": "DP_...", "proof": "<Ed25519 signature>", "verifyUrl": "/proof/DP_..." }
+
+`threshold` is in sats. `signature` is a standard Bitcoin signed message over exactly this text, where `Account` is `sub` from `GET /api/me`:
+
+```
+Pagor balance proof
+Account: <sub>
+Made for: <subject>
+At least: <threshold> sats
+Valid for: <expiresInDays> days
+Wallet: <address>
+Time: <signedAt>
 ```
 
-`GET /api/proofs/{id}` returns the statement, subject, threshold, expiry, signature, public key, signer fingerprint and `anchorCommitment`. It never returns a balance or the raw anchor before disclosure. The signed claim contains the commitment, not the txid.
+The server checks the signature (valid for 10 minutes), then reads the confirmed BCH balance of the address. It signs the statement only if the balance is at least the threshold. The address and balance are not stored or returned. `422` means the balance is too low, `403` means the signature does not match, `502` means the chain could not be read.
 
-`POST /api/proofs/{id}/reveal` requires the bearer token and must be called by the proof owner. It discloses the raw anchor and marks the proof `revealed`, so a verifier can hash it and compare with `anchorCommitment`. This is the dispute path, not the default.
+```json
+{ "id": "DP_...", "proof": "<Ed25519 signature>", "claim": "Pagor checked the Bitcoin Cash chain on ...", "verifyUrl": "/proof/DP_..." }
+```
 
-The public verification page checks the signature in the browser. A valid signature only proves who signed it; the verifier must still trust that key and check the anchor. This is a signed statement, not a zero-knowledge proof.
+`GET /api/proofs/{id}` returns the public statement. `balanceChecked` is `false` for statements made before this check existed: those repeat a number their maker typed in.
+
+`POST /api/proofs/{id}/reveal` is for those older statements. It discloses the raw anchor behind `anchorCommitment` and is owner-only.
+
+The verification page checks the signature in the browser. A proof is true at the moment of the check; the money can move afterwards. The reader trusts Pagor to have read the chain honestly. This is a signed statement, not a zero-knowledge proof.
+
+## Private pay
+
+Private payroll is built and signed in the browser (`wallet/private-pay.js`). The API only relays public data:
+
+- `GET /api/wallet/tx/{txid}` returns `{ "rawTx": "<hex>" }`, or `404` when the network does not know the transaction.
+- `GET /api/config` returns `privatePay: true` when the server supports it.
 
 ## Guide
 

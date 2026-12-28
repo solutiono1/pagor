@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fingerprintOf, verifyProof, anchorSummary } from './proof-verify.js';
+import { fingerprintOf, verifyProof, anchorSummary, readCheckedClaim } from './proof-verify.js';
 
 const keyPair = await globalThis.crypto.subtle.generateKey({ name: 'Ed25519' }, false, ['sign', 'verify']);
 const raw = new Uint8Array(await globalThis.crypto.subtle.exportKey('raw', keyPair.publicKey));
@@ -36,4 +36,28 @@ test('anchor text hides the txid until disclosed', () => {
   assert.doesNotMatch(hidden, /abc/);
   const shown = anchorSummary({ anchorCommitment: 'deadbeef', revealed: true, anchor: { txid: 'abc', vout: 1, amount: 100 } });
   assert.match(shown, /abc output 1/);
+});
+
+test('facts come only from a real checked claim', () => {
+  const claim = 'Pagor checked the Bitcoin Cash chain on 2026-12-28T10:00:00Z. The person making this statement signed with a wallet that held at least 150000000 sats, confirmed. Valid until 2027-01-27T10:00:00Z. Made for: "Lender \\"X\\" é"';
+  const facts = readCheckedClaim(claim);
+  assert.equal(facts.sats, 150000000);
+  assert.equal(facts.subject, 'Lender "X" é');
+  assert.equal(facts.expiresAt.toISOString(), '2027-01-27T10:00:00.000Z');
+  assert.equal(readCheckedClaim('holds at least 5 for ' + claim + ' until 2027'), null);
+  assert.equal(readCheckedClaim(claim + ' extra'), null);
+  assert.equal(readCheckedClaim(undefined), null);
+});
+
+// Made by the Go server with a throwaway key. Its key contains "_", which only
+// appears in URL-safe base64.
+test('a statement exactly as the server issues it verifies', async () => {
+  const proof = {
+    publicKey: '1zBIOuibueeRsMx6Gg9MacLW6oz53iuxogWxnJ_2G64',
+    signerFingerprint: 'cd54afb34149dd28537d24f37c905516ad572c1dfa793f191bae5ef58043f93e',
+    signature: 'LsLKBbe7iTjJmPsOlkX9vttKRbzoA2S8ZfjRNm8Nv39jcC0xhbecFZ1BD3jJpmiaHxCrb67cD2wa0YwCaOypBQ',
+    claim: "Pagor checked the Bitcoin Cash chain on 2026-12-28T05:52:02Z. The person making this statement signed with a wallet that held at least 1000000 sats, confirmed. Valid until 2027-01-27T05:52:02Z. Made for: \"Lender \\\"X\\\" é\""
+  };
+  assert.equal(await verifyProof(proof), true);
+  assert.equal(await verifyProof({ ...proof, claim: proof.claim.replace('1000000', '9000000') }), false);
 });

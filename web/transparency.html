@@ -28,8 +28,8 @@
   <li>Your account email, name, and password hash.</li>
   <li>A random session token, so you stay signed in. Sessions expire after 12 hours without activity.</li>
   <li>Payment link records: amount, asset, note, and status.</li>
-  <li>Payroll records: recipient names and addresses, plus an encrypted blob. Amounts are encrypted on your device before upload.</li>
-  <li>Proof records: the signed statement, its fingerprint, and an optional on-chain anchor.</li>
+  <li>Payroll records: an encrypted blob and the number of people. Names, addresses and amounts are encrypted on your device before upload.</li>
+  <li>Proof records: the signed statement and its fingerprint. Your wallet address and balance are used for the check and not stored. Some older proofs also hold an on-chain anchor.</li>
  </ul>
 
  <h2>What stays in your browser</h2>

@@ -61,12 +61,14 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 - Private payroll flow: the CSV is parsed and encrypted in the browser with AES-GCM and a user passphrase. The server stores only salt, IV and ciphertext. It never receives names, addresses or amounts.
 - Per-row payout results with idempotent updates, so retrying after a crash cannot double-record a payout.
 - CSV export of payout outcomes.
-- On-chain reality is stated plainly: funding many payouts from one UTXO links them publicly. Fund each payout from a separate UTXO when recipient privacy matters.
+- Private pay: when every row holds a pay code, one transaction pays everyone in standard-sized pieces at one-time addresses. Only each recipient's key can find their pieces. The payer's address and the run total stay public, and a recipient who merges their pieces makes that sum public.
+- Rows with ordinary addresses are paid publicly, one by one, and the app says so.
 
 ### Disclosure statements
 
 - Ed25519 signed statements with a subject, threshold, expiry and named reader. Not zero-knowledge proofs.
-- Every proof carries a signer fingerprint and an optional on-chain anchor commitment. The raw transaction id is inside the commitment, not the public proof.
+- A proof is signed only after the wallet signs the request and the server reads a high enough confirmed BCH balance. The address and balance are not stored.
+- Every proof carries a signer fingerprint. Older proofs may carry an anchor commitment and are shown as not balance checked.
 - `POST /api/proofs/{id}/reveal` is owner-only and discloses the raw anchor on dispute.
 - The public verification page checks the signature in the browser, shows the fingerprint and commitment, and lets a verifier pin a key on their device. No central registry.
 - `GET /api/keys` publishes the current signing key and fingerprint.
@@ -76,7 +78,7 @@ The product direction and decisions live in [V3-PLAN.md](V3-PLAN.md) and [DECISI
 - Go JSON API documented in [API.md](API.md).
 - `@pagor/sdk` published on npm, with a served source client at `/static/sdk/pagor.js`. Includes encrypted payroll methods.
 - CLI at `tools/cli/pagor.mjs`.
-- MCP server at `mcp/server.mjs` exposing `createLink`, `submitPayroll`, `createProof`, `getLink` and `getProof` over JSON-RPC stdio, with a hard per-agent spending ceiling. See [MCP.md](MCP.md).
+- MCP server at `mcp/server.mjs` exposing `createLink`, `submitPayroll`, `getLink` and `getProof` over JSON-RPC stdio, with a hard per-agent spending ceiling. See [MCP.md](MCP.md).
 
 ### Bitcoin Cash covenant
 
@@ -237,7 +239,7 @@ The agent can create links up to the ceiling and submit encrypted payroll. It ca
 - It does not make a payment anonymous. Bitcoin Cash settlement is public.
 - It does not claim zero-knowledge proofs.
 - It does not hold funds, hold keys or sign payments for the user.
-- It does not verify the on-chain anchor for a proof verifier. The verifier checks it themselves.
+- It does not prove a balance after the moment it was checked, and the reader has to trust Pagor's check.
 - It does not have an independent security audit yet.
 - It does not support key import yet.
 - It does not have chain adapters beyond BCH yet.

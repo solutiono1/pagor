@@ -82,6 +82,34 @@ export async function sign(review, built) {
   return { signedTransaction };
 }
 
+// Everything below uses the key without ever handing it to the caller.
+async function withKey(use) {
+  if (!state.key) throw new Error('Unlock your Bitcoin Cash wallet first.');
+  return use(await module(), state.key);
+}
+
+const payCode = () => withKey((mod, key) => mod.payCodeFromPrivateKey(key.privateKey));
+const signText = (message) => withKey((mod, key) => mod.signTextMessage(message, key.privateKey));
+const buildPayroll = (options) => withKey((mod, key) => mod.buildPayroll({ ...options, privateKey: key.privateKey, publicKey: key.publicKey }));
+
+// The transaction comes from a server, so check it is the one asked for.
+function checkTransaction(mod, rawTx, txid) {
+  if (mod.transactionId(rawTx) !== txid) throw new Error('The network returned a different transaction.');
+}
+
+const payslipTotal = (rawTx, txid) => withKey((mod, key) => {
+  checkTransaction(mod, rawTx, txid);
+  const { pieces, total } = mod.findPieces(rawTx, key.privateKey);
+  return { pieces: pieces.length, total };
+});
+
+const collectPayslip = ({ rawTx, txid, to, feeRate }) => withKey((mod, key) => {
+  checkTransaction(mod, rawTx, txid);
+  const lock = mod.cashAddressToLockingBytecode(to);
+  if (typeof lock === 'string' || !String(to).startsWith('bitcoincash:')) throw new Error('Enter a valid Bitcoin Cash address.');
+  return mod.collectPieces({ rawTx, privateKey: key.privateKey, lockingBytecode: lock.bytecode, feeRate });
+});
+
 if (typeof window !== 'undefined') {
   window.PagorKeyWallet = {
     get connected() { return isConnected(); },
@@ -89,6 +117,11 @@ if (typeof window !== 'undefined') {
     preview: previewWif,
     import: importWif,
     forget,
-    sign
+    sign,
+    payCode,
+    signText,
+    buildPayroll,
+    payslipTotal,
+    collectPayslip
   };
 }

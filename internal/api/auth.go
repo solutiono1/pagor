@@ -30,6 +30,7 @@ func (s *Server) Config(w http.ResponseWriter, r *http.Request) {
 		"tokenDerivation": os.Getenv("PAGOR_TOKEN_XPUB") != "",
 		"feeRate":         feeRate,
 		"network":         "mainnet",
+		"privatePay":      s.Electrum != nil,
 	})
 }
 

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -33,18 +32,14 @@ func TestAnchoredProofIsSignedAndSelectivelyRevealed(t *testing.T) {
 	s.Store.UpsertUser(u)
 	s.Store.PutSession("owner-token", u.Sub)
 
-	body := `{"subject":"Lender X","threshold":1000,"expiresInDays":30,"anchor":{"txid":"abc123","vout":1,"amount":25000}}`
-	req := httptest.NewRequest(http.MethodPost, "/api/disclose", bytes.NewBufferString(body))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer owner-token")
-	rec := httptest.NewRecorder()
-	s.CreateProof(rec, req)
-	if rec.Code != http.StatusCreated {
-		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	// Anchored statements can no longer be created, but old ones must still work.
+	made, err := core.NewProof(s.Signer, "Lender X", 1000, 30, &core.ProofAnchor{Txid: "abc123", Vout: 1, Amount: 25000})
+	if err != nil {
+		t.Fatal(err)
 	}
-	var created map[string]any
-	_ = json.Unmarshal(rec.Body.Bytes(), &created)
-	id, _ := created["id"].(string)
+	made.OwnerSub = u.Sub
+	s.Store.PutProof(made)
+	id := made.ID
 
 	get := func() core.DisclosureProof {
 		getReq := httptest.NewRequest(http.MethodGet, "/api/proofs/"+id, nil)
@@ -64,6 +59,9 @@ func TestAnchoredProofIsSignedAndSelectivelyRevealed(t *testing.T) {
 	hidden := get()
 	if !core.VerifyProof(&hidden) {
 		t.Fatal("public verification failed")
+	}
+	if hidden.BalanceChecked {
+		t.Fatal("an old statement was shown as balance checked")
 	}
 	if hidden.Anchor != nil {
 		t.Fatal("raw anchor was public before reveal")

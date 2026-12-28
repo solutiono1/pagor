@@ -49,7 +49,7 @@ PAGOR_TOKEN=<token> node tools/cli/pagor.mjs me
 PAGOR_TOKEN=<token> node tools/cli/pagor.mjs portfolio
 PAGOR_TOKEN=<token> node tools/cli/pagor.mjs links create 5000 - 'Invoice 42'
 PAGOR_TOKEN=<token> node tools/cli/pagor.mjs payroll upload web/static/example-payroll.csv
-PAGOR_TOKEN=<token> node tools/cli/pagor.mjs proofs create 'Lender review' 100000 30
+PAGOR_TOKEN=<token> node tools/cli/pagor.mjs proofs get DP_...
 ```
 
 All commands were tested against the running server with a seeded session. The seed and its data were removed after the test.
@@ -74,7 +74,6 @@ Implemented at `mcp/server.mjs`. Exposes a narrow set of tools over the same API
 |---|---|---|
 | `createLink` | amount, token, note | `POST /api/links` |
 | `submitPayroll` | rows, passphrase | `POST /api/private-payroll` (rows are encrypted on the device; only ciphertext is sent) |
-| `createProof` | subject, threshold, expiresInDays, anchor | `POST /api/disclose` |
 | `getLink` | id | `GET /api/links/{id}` |
 | `getProof` | id | `GET /api/proofs/{id}` |
 

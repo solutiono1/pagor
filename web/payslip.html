@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pagor: private payments. no public amount</title>
+<meta name="description" content="A private payment request on Bitcoin Cash. The amount stays private. Settlement is public.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://usepagor.xyz/">
+<meta property="og:title" content="Pagor: private payments. no public amount">
+<meta property="og:description" content="A private payment request on Bitcoin Cash. The amount stays private. Settlement is public.">
+<meta property="og:image" content="https://usepagor.xyz/static/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pagor: private payments. no public amount">
+<meta name="twitter:description" content="A private payment request on Bitcoin Cash. The amount stays private. Settlement is public.">
+<meta name="twitter:image" content="https://usepagor.xyz/static/og.png"><script src="/static/config.js"></script><link rel="stylesheet" href="/static/style.css"><script type="module" src="/static/wallet-kit.js"></script><script type="module" src="/static/key-import.js"></script><script type="module" src="/static/unlock-modal.js"></script><script type="module" src="/static/signer.js"></script><script type="module" src="/static/payslip-page.js"></script><script src="/static/app.js" defer></script><link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="shortcut icon" href="/static/favicon.ico" type="image/x-icon"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png"></head><body class="page-light">
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav-wrap"><nav class="nav nav-page" id="nav" aria-label="Main">
+ <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 185 200" aria-hidden="true"><g transform="translate(185,0) scale(-1,1)"><path d="M 10 100 L 121 4 L 121 196 Z" fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M 10 100 L 146 30 L 146 170 Z" fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M 10 100 L 171 62 L 171 138 Z" fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><line x1="10" y1="100" x2="171" y2="100" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></g></svg>pagor</a>
+ <div class="nav-links"><a href="/#how">How it works</a><a href="/#developers">Developers</a><a href="/docs">Docs</a><a href="/support">Support</a></div>
+ <div class="nav-actions"><a class="nav-login" href="/login">Log in</a><a class="btn btn-nav btn-sm" href="/signup">Get started</a></div>
+</nav></header>
+<main id="main" class="page-main"><div class="claim-wrap">
+ <p class="eyebrow">Payslip</p>
+ <h1 class="doc-title">You have been paid.</h1>
+ <p class="doc-lede">Open this with your own Pagor wallet. It shows your pay and nobody else's.</p>
+ <div class="claim-card">
+  <p class="claim-k">Your pay</p>
+  <p class="claim-amount" id="slip-amount">••••••</p>
+  <button class="btn btn-blue" id="slip-open" type="button" style="width:100%;margin-top:14px">Open my payslip</button>
+  <a class="btn btn-blue" id="slip-setup" href="/onboarding" style="width:100%;margin-top:14px" hidden>Set up or import a wallet</a>
+  <div id="slip-move" hidden>
+   <label class="field" style="margin-top:14px"><span>Move it to</span><input id="slip-to" autocomplete="off" spellcheck="false"></label>
+   <p class="record-note">Moving joins your pieces in one public transaction. After that, anyone who knows this address can see the total.</p>
+   <button class="btn btn-blue" id="slip-collect" type="button" style="width:100%;margin-top:14px">Review move</button>
+  </div>
+  <p class="claim-status" id="slip-status" role="status" style="word-break:break-word"></p>
+ </div>
+ <p class="claim-foot">Keep this link until you have moved your pay. You need it to find the money.</p>
+</div></main>
+<div class="unlock-backdrop" id="unlock-modal" hidden><div class="unlock-modal"><h3>Unlock your Pagor wallet</h3><p class="record-note" id="unlock-modal-note">One passphrase unlocks every key you set up at onboarding.</p><form id="unlock-modal-form"><label class="field"><span>Wallet passphrase</span><input id="unlock-modal-pass" type="password" autocomplete="off"></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-blue btn-sm" type="submit">Unlock</button><button class="btn btn-line btn-sm" id="unlock-modal-cancel" type="button">Cancel</button></div></form><p id="unlock-modal-result" class="record-note" role="status"></p></div></div>
+<footer class="footer compact"><div class="wrap">
+ <div class="foot-bottom">
+  <p>Pagor is a software project for Bitcoin Cash. Settlement is public, details are private. This is not anonymity.</p>
+  <div class="foot-mini"><a href="/">Home</a><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
+ </div>
+</div></footer>
+</body></html>

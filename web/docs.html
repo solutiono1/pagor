@@ -64,15 +64,16 @@ Authorization: Bearer &lt;pagor session token&gt;</pre>
     <tr><td>GET</td><td><code>/api/links/{id}</code></td><td>Read link state</td></tr>
     <tr><td>POST</td><td><code>/api/payroll/upload</code></td><td>Parse a payroll CSV (multipart field <code>csv</code>)</td></tr>
     <tr><td>GET</td><td><code>/api/payroll/{id}</code></td><td>Read a payroll plan</td></tr>
-    <tr><td>POST</td><td><code>/api/disclose</code></td><td>Create a signed disclosure proof</td></tr>
+    <tr><td>POST</td><td><code>/api/disclose</code></td><td>Create a balance-checked disclosure proof</td></tr>
     <tr><td>GET</td><td><code>/api/proofs/{id}</code></td><td>Read a proof</td></tr>
+    <tr><td>GET</td><td><code>/api/wallet/tx/{txid}</code></td><td>Read a raw public transaction</td></tr>
    </tbody>
   </table></div>
  </section>
 
  <section class="doc-section" id="payroll">
   <h2>Payroll</h2>
-  <p>Upload a CSV with exactly three columns. Amounts are integers in the smallest unit. The response is a draft run with a review URL; nothing is sent by uploading. Addresses below are shortened.</p>
+  <p>Upload a CSV with exactly three columns. Amounts are integers in the smallest unit. The response is a draft run with a review URL; nothing is sent by uploading. Addresses below are shortened. For private pay, use the app: put each person's pay code in the address column and everyone is paid in one transaction, in pieces only they can recognise.</p>
   <pre class="code-block">name,address,amount
 Ada,bitcoincash:qexample,125000
 Grace,bitcoincash:pexample,98000</pre>
@@ -82,9 +83,10 @@ Grace,bitcoincash:pexample,98000</pre>
 
  <section class="doc-section" id="proofs">
   <h2>Disclosure proofs</h2>
-  <p>A proof is a signed statement that a subject meets a threshold until an expiry date. It is not a zero-knowledge proof. The verifier learns the threshold, the subject and the expiry, never the balance.</p>
+  <p>A proof is a signed statement that a wallet held at least an amount of confirmed BCH when pagor checked the chain. The wallet signs the request first. The reader learns the minimum, never the balance or the address. It is not a zero-knowledge proof. Create proofs in the app, or sign the request yourself as described in API.md.</p>
   <pre class="code-block">POST /api/disclose
-{ "subject": "Lender X", "threshold": 1000000, "expiresInDays": 30 }</pre>
+{ "subject": "Lender X", "threshold": 1000000, "expiresInDays": 30,
+  "address": "bitcoincash:q...", "signedAt": "2026-12-28T12:00:00Z", "signature": "..." }</pre>
   <p class="code-label">201 response</p>
   <pre class="code-block">{ "id": "DP_...", "proof": "...", "verifyUrl": "/proof/DP_..." }</pre>
  </section>
@@ -107,7 +109,7 @@ console.log(link.claimUrl)</pre>
   <h2>Errors and limits</h2>
   <p>Errors use one shape and one HTTP status. The prototype keeps state in memory, so links, payroll runs and proofs reset when the server restarts. Nothing here is a promise of mainnet custody.</p>
   <pre class="code-block">{ "error": { "code": "ERROR", "message": "invalid amount" } }</pre>
-  <p>Payroll uploads are limited to 8 MB. Amounts must be positive integers. Proofs default to 30 days when no expiry is supplied.</p>
+  <p>Payroll uploads are limited to 8 MB. Amounts must be positive integers. Proofs last 1 to 365 days.</p>
  </section>
 </div></main>
 <footer class="footer compact"><div class="wrap">

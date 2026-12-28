@@ -916,3 +916,5 @@ html,body{max-width:100%;overflow-x:clip}
  .chain-main{flex:1 0 100%;min-width:0}
 }
 @media(max-width:359px){.page-light .nav-links{display:none}}
+.claim-row{gap:16px}.claim-row b{min-width:0;overflow-wrap:anywhere;text-align:right}.proof-signature{white-space:pre-wrap;overflow-wrap:anywhere}
+#anchor-note,#trust-note{word-break:normal;overflow-wrap:anywhere}

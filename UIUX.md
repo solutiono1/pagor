@@ -36,13 +36,13 @@ Three fields only: **Amount**, **Asset** (BCH / PUSD), **Note (optional)**.
 - States: open / paid / expired - clear, calm messages
 - Never asks the payer to understand CashFusion
 
-### 4. Payroll `/payroll/new`
+### 4. Payroll `/payroll`
 - Step 1: upload CSV (`name,address,amount`) with a downloadable example
 - Step 2: review table - names, addresses (truncated), amounts, total; editable remove row
 - Step 3: **Review & pay** → confirmation with what the public will see
 - After: per-person status list with claim links
 
-### 5. Proof `/proof/new` and `/proof/{id}`
+### 5. Proof `/proofs` and `/proof/{id}`
 - Create: who it is for, threshold, expiry
 - View: "This proof confirms [subject] holds at least [X] until [date]." Signed by pagor key. Explicit note: "This is a signed statement, not a zero-knowledge proof."
 

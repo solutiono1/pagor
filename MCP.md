@@ -6,7 +6,7 @@
 
 - `createLink`: creates a private link. Amounts above `PAGOR_MCP_MAX_AMOUNT` are rejected by the server; the agent cannot raise the ceiling.
 - `submitPayroll`: encrypts rows on the machine running the server and sends only the ciphertext to `/api/private-payroll`.
-- `createProof`: creates a signed threshold statement with an optional on-chain anchor commitment.
+- Creating a proof is not available to agents. It needs a signature from the user's wallet.
 - `getLink` and `getProof`: read-only lookups. Raw proof anchors stay hidden until the owner discloses them.
 
 ## Configuration

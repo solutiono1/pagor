@@ -18,14 +18,17 @@
 <main id="main" class="page-main"><div class="claim-wrap">
  <p class="eyebrow">Signed statement</p>
  <h1 class="doc-title">A statement you can check.</h1>
- <p class="doc-lede">The account holder shared this record. It names the subject, the threshold and the expiry. It does not reveal the balance.</p>
+ <p class="doc-lede">The account holder shared this record. It says they hold at least a certain amount. It does not reveal their balance.</p>
  <div class="claim-card">
   <p class="claim-k">Statement</p>
   <p class="proof-claim" id="claim">Loading the statement...</p>
-  <div class="claim-row"><span>Subject</span><b id="subject">-</b></div>
-  <div class="claim-row"><span>Threshold</span><b id="threshold">-</b></div>
+  <div class="claim-row"><span>Made for</span><b id="subject">-</b></div>
+  <div class="claim-row"><span>Holds at least</span><b id="threshold">-</b></div>
+  <div class="claim-row"><span>Balance checked</span><b id="checked">-</b></div>
   <div class="claim-row"><span>Expires</span><b id="expires">-</b></div>
-  <p class="claim-k" style="margin-top:22px">Signature</p>
+  <p class="claim-k" style="margin-top:22px">Exact signed text</p>
+  <pre class="proof-signature" id="signed-text">-</pre>
+  <p class="claim-k" style="margin-top:16px">Signature</p>
   <pre class="proof-signature" id="signature">-</pre>
   <p class="claim-k" style="margin-top:16px">Public key</p>
   <pre class="proof-signature" id="publickey">-</pre>
@@ -33,11 +36,11 @@
   <div class="claim-row"><span>Anchor commitment</span><b id="commitment">-</b></div>
   <p class="claim-note" id="verify-status">Checking the signature...</p>
   <p class="claim-note" id="anchor-note">-</p>
-  <p class="claim-note" id="trust-note">A valid signature only proves who signed it. You must decide whether you trust that key and check the on-chain anchor yourself. There is no central registry.</p>
+  <p class="claim-note" id="trust-note">You are trusting Pagor to have checked the chain honestly. To confirm who signed, compare the fingerprint with the one published at api.usepagor.xyz/api/keys.</p>
   <button class="btn btn-line btn-sm" id="pin-key" type="button" hidden>Pin this signing key</button>
   <p class="claim-status">This is a signed statement, not a zero-knowledge proof. Verify the signature against the public key before relying on it.</p>
  </div>
- <p class="claim-foot">The verifier learns the threshold, the subject and the expiry, never the balance.</p>
+ <p class="claim-foot">You learn the minimum, never the exact balance or the wallet address.</p>
 </div></main>
 <footer class="footer compact"><div class="wrap">
  <div class="foot-bottom">

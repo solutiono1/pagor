@@ -27,19 +27,15 @@ try {
   } else if (command === 'payroll' && args[0] === 'upload') {
     const csv = readFileSync(args[1], 'utf8')
     show(await pagor.submitPayroll(csv, args[1].split('/').pop()))
-  } else if (command === 'proofs' && args[0] === 'create') {
-    show(await pagor.createProof({
-      subject: args[1],
-      threshold: Number(args[2]),
-      expiresInDays: args[3] ? Number(args[3]) : 30
-    }))
+  } else if (command === 'proofs' && args[0] === 'get') {
+    show(await pagor.getProof(args[1]))
   } else {
     console.log('Commands:')
     console.log('  me')
     console.log('  portfolio')
     console.log('  links create <amount> [token|-] [note]')
     console.log('  payroll upload <csv-file>')
-    console.log('  proofs create <subject> <threshold> [days]')
+    console.log('  proofs get <id>')
   }
 } catch (error) {
   console.error(error.message)

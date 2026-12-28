@@ -130,14 +130,19 @@ export class PagorClient {
     return this.#request(`/api/payroll/${encodeURIComponent(id)}`);
   }
 
-  createProof({ subject, threshold, expiresInDays = 30 }) {
+  // The wallet at `address` must sign the message described in API.md. The
+  // server refuses the proof if the signature or the balance does not hold.
+  createProof({ subject, threshold, expiresInDays = 30, address, signedAt, signature }) {
     if (!subject || !Number.isInteger(threshold) || threshold <= 0) {
       throw new TypeError('subject and a positive integer threshold are required');
+    }
+    if (!address || !signedAt || !signature) {
+      throw new TypeError('address, signedAt and a wallet signature are required');
     }
     return this.#request('/api/disclose', {
       method: 'POST',
       headers: this.#headers(true),
-      body: JSON.stringify({ subject, threshold, expiresInDays })
+      body: JSON.stringify({ subject, threshold, expiresInDays, address, signedAt, signature })
     });
   }
 

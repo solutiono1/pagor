@@ -26,3 +26,14 @@ export {
 } from '@bitauth/libauth';
 
 export { decodeWif, addressFromPublicKey, addressFromWif, signP2pkhTransaction } from './p2pkh.js';
+export {
+  payCodeFromPrivateKey,
+  decodePayCode,
+  isPayCode,
+  planPayroll,
+  buildPayroll,
+  findPieces,
+  collectPieces,
+  transactionId,
+  signTextMessage
+} from './private-pay.js';

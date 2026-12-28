@@ -1,7 +1,7 @@
 // Fetches a public proof and verifies its signature in the browser. The
 // verifier's trust decision stays with the verifier.
 
-import { verifyProof, anchorSummary } from './proof-verify.js';
+import { verifyProof, anchorSummary, readCheckedClaim } from './proof-verify.js';
 
 const claimEl = document.getElementById('claim');
 if (claimEl) {
@@ -20,21 +20,30 @@ if (claimEl) {
         setText('verify-status', 'No statement to verify.');
         return;
       }
-      claimEl.textContent = proof.claim || 'Signed statement';
-      setText('subject', proof.subject || '-');
-      setText('threshold', String(proof.threshold ?? '-'));
-      setText('expires', proof.expiresAt ? new Date(proof.expiresAt).toLocaleString() : '-');
+      const checked = readCheckedClaim(proof.claim);
+      claimEl.textContent = checked
+        ? 'This person\'s wallet held at least ' + checked.sats / 1e8 + ' BCH when Pagor checked it.'
+        : proof.claim || 'Signed statement';
+      const expires = checked ? checked.expiresAt : new Date(proof.expiresAt || NaN);
+      setText('subject', (checked ? checked.subject : proof.subject) || '-');
+      setText('threshold', checked ? (checked.sats / 1e8).toFixed(8) + ' BCH' : String(proof.threshold ?? '-') + ' (typed in, not checked)');
+      setText('checked', checked ? checked.checkedAt.toLocaleString() : 'Never');
+      setText('expires', Number.isNaN(expires.getTime()) ? '-' : expires.toLocaleString());
+      setText('signed-text', proof.claim || '-');
       setText('signature', proof.signature || '-');
       setText('publickey', proof.publicKey || '-');
       setText('fingerprint', proof.signerFingerprint || 'not supplied');
       setText('commitment', proof.anchorCommitment || 'none');
-      setText('anchor-note', anchorSummary(proof));
+      setText('anchor-note', checked ? 'This was true when it was checked. The money may have moved since.' : anchorSummary(proof));
 
       const valid = await verifyProof(proof);
-      setText('verify-status', valid
-        ? 'Signature valid for the embedded key.'
-        : 'SIGNATURE INVALID. Do not rely on this statement.');
-      document.getElementById('verify-status').dataset.tone = valid ? 'ok' : 'error';
+      const expired = !(expires.getTime() > Date.now());
+      const status = document.getElementById('verify-status');
+      status.textContent = !valid ? 'SIGNATURE INVALID. Do not rely on this statement.'
+        : !checked ? 'BALANCE NOT CHECKED. This older statement repeats a number its maker typed in. Ask for a new proof.'
+          : expired ? 'EXPIRED. Ask for a new proof.'
+            : 'Signature valid. Pagor checked this balance on the chain.';
+      status.dataset.tone = valid && checked && !expired ? 'ok' : 'error';
 
       const pinBtn = document.getElementById('pin-key');
       if (pinBtn && proof.signerFingerprint) {

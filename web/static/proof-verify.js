@@ -1,8 +1,10 @@
 // Public verification of a signed statement. No server call is needed to
 // check the signature: the key is embedded in the proof. The verifier must
-// still decide whether they trust that key and its on-chain anchor.
+// still decide whether they trust that key.
 
-function base64ToBytes(value) {
+// The API writes URL-safe base64 without padding, which atob does not accept.
+function base64ToBytes(urlSafe) {
+  const value = String(urlSafe).replace(/-/g, '+').replace(/_/g, '/');
   if (typeof atob === 'function') {
     const binary = atob(value);
     const out = new Uint8Array(binary.length);
@@ -35,6 +37,21 @@ export async function verifyProof(proof) {
   } catch (error) {
     return false;
   }
+}
+
+const CHECKED = /^Pagor checked the Bitcoin Cash chain on (\S+Z)\. The person making this statement signed with a wallet that held at least (\d+) sats, confirmed\. Valid until (\S+Z)\. Made for: "((?:[^"\\]|\\["\\])*)"$/;
+
+// Reads the facts out of the signed sentence itself. Returns null for older
+// statements, which were made without a balance check.
+export function readCheckedClaim(claim) {
+  const match = CHECKED.exec(String(claim || ''));
+  if (!match) return null;
+  return {
+    checkedAt: new Date(match[1]),
+    sats: Number(match[2]),
+    expiresAt: new Date(match[3]),
+    subject: match[4].replace(/\\(["\\])/g, '$1')
+  };
 }
 
 export function anchorSummary(proof) {

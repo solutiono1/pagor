@@ -56,7 +56,7 @@ export function addressFromWif(wif) {
   return { ...key, address: addressFromPublicKey(key.publicKey, key.prefix) };
 }
 
-function p2pkhBytecode(publicKey) {
+export function p2pkhBytecode(publicKey) {
   const hash = hash160(publicKey);
   const out = new Uint8Array(25);
   out[0] = 0x76; // OP_DUP
@@ -78,6 +78,19 @@ function sameBytes(a, b) {
 // source output does not belong to the imported key, so a caller cannot sign
 // someone else's coins by mistake.
 export function signP2pkhTransaction(transactionHex, sourceOutputs, privateKey, publicKey) {
+  return signWithKeys(transactionHex, sourceOutputs, () => ({ privateKey, publicKey }));
+}
+
+// Same, but each input may be locked to a different key. `keys[i]` signs
+// input i. Used to collect payroll pieces, which sit at one-time addresses.
+export function signP2pkhInputs(transactionHex, sourceOutputs, keys) {
+  if (!Array.isArray(keys) || keys.length !== sourceOutputs?.length) {
+    throw new Error('Each input needs its own key.');
+  }
+  return signWithKeys(transactionHex, sourceOutputs, (index) => keys[index]);
+}
+
+function signWithKeys(transactionHex, sourceOutputs, keyFor) {
   if (!Array.isArray(sourceOutputs) || sourceOutputs.length === 0) {
     throw new Error('Missing source outputs for signing.');
   }
@@ -87,7 +100,6 @@ export function signP2pkhTransaction(transactionHex, sourceOutputs, privateKey, 
     throw new Error('Transaction inputs and source outputs do not match.');
   }
 
-  const expectedLock = p2pkhBytecode(publicKey);
   const outpoints = encodeTransactionOutpoints(decoded.inputs);
   const sequences = encodeTransactionInputSequenceNumbersForSigning(decoded.inputs);
   const outputs = encodeTransactionOutputsForSigning(decoded.outputs);
@@ -95,7 +107,8 @@ export function signP2pkhTransaction(transactionHex, sourceOutputs, privateKey, 
 
   const inputs = decoded.inputs.map((input, index) => {
     const source = sourceOutputs[index];
-    if (!sameBytes(source.lockingBytecode, expectedLock)) {
+    const { privateKey, publicKey } = keyFor(index);
+    if (!sameBytes(source.lockingBytecode, p2pkhBytecode(publicKey))) {
       throw new Error('Input ' + index + ' does not belong to this key.');
     }
     const preimage = encodeSigningSerializationBch({

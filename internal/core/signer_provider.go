@@ -54,6 +54,37 @@ func NewProof(signer ProofSigner, subject string, threshold int64, days int, anc
 	}, nil
 }
 
+// NewCheckedProof signs a statement about a balance. Callers must have checked
+// both wallet ownership and the balance immediately before calling it.
+func NewCheckedProof(signer ProofSigner, subject string, sats int64, days int) (*DisclosureProof, error) {
+	if signer == nil {
+		return nil, fmt.Errorf("proof signer not configured")
+	}
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	exp := now.Add(time.Duration(days) * 24 * time.Hour)
+	claim := buildCheckedClaim(subject, sats, now, exp)
+	signature, err := signer.Sign(claim)
+	if err != nil {
+		return nil, err
+	}
+	return &DisclosureProof{
+		ID:                "DP_" + base64.RawURLEncoding.EncodeToString(b),
+		Subject:           subject,
+		Threshold:         sats,
+		ExpiresAt:         exp,
+		CreatedAt:         now,
+		Signature:         signature,
+		PublicKey:         signer.PublicKeyBase64(),
+		SignerFingerprint: signer.Fingerprint(),
+		Claim:             claim,
+		BalanceChecked:    true,
+	}, nil
+}
+
 // KMSClient signs claims through an external HTTP signer. Configure it with
 // PAGOR_KMS_SIGN_URL and optionally PAGOR_KMS_TOKEN. The endpoint must accept
 // {"claim": "..."} and return {"signature": "<base64url>", "publicKey": "<base64url>"}.

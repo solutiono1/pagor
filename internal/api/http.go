@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -24,11 +25,19 @@ type portfolioActivity struct {
 	CreatedAt string `json:"createdAt,omitempty"`
 }
 
+// bchNetwork is what the API needs from a Bitcoin Cash node.
+type bchNetwork interface {
+	GetUtxos(address string) ([]chain.ElectrumUtxo, error)
+	GetTransaction(txid string) (string, error)
+	ConfirmedBalance(address string) (int64, error)
+	Broadcast(rawTx string) (string, error)
+}
+
 type Server struct {
 	Chain    chain.Chain
 	Store    store.Store
 	Signer   core.ProofSigner
-	Electrum *chain.Electrum
+	Electrum bchNetwork
 
 	dbMu        sync.Mutex
 	dbCheckedAt time.Time
@@ -303,11 +312,23 @@ func (s *Server) PayrollExport(w http.ResponseWriter, r *http.Request) {
 }
 
 type proofRequest struct {
-	Subject   string            `json:"subject"`
-	Threshold int64             `json:"threshold"`
-	Days      int               `json:"expiresInDays"`
-	Anchor    *core.ProofAnchor `json:"anchor"`
+	Subject   string `json:"subject"`
+	Threshold int64  `json:"threshold"` // sats
+	Days      int    `json:"expiresInDays"`
+	Address   string `json:"address"`
+	SignedAt  string `json:"signedAt"`
+	Signature string `json:"signature"`
 }
+
+// proofMessage is what the wallet signs to show it owns the address. It names
+// the account and every term, so a signature given for one statement cannot be
+// reused by someone else or for a different amount.
+func proofMessage(sub string, req proofRequest) string {
+	return fmt.Sprintf("Pagor balance proof\nAccount: %s\nMade for: %s\nAt least: %d sats\nValid for: %d days\nWallet: %s\nTime: %s",
+		sub, req.Subject, req.Threshold, req.Days, req.Address, req.SignedAt)
+}
+
+const proofSignatureWindow = 10 * time.Minute
 
 func (s *Server) SigningKey(w http.ResponseWriter, r *http.Request) {
 	if s.Signer == nil {
@@ -321,25 +342,66 @@ func (s *Server) SigningKey(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// CreateProof signs a statement only after two checks: the wallet signed this
+// exact request, and the chain shows that wallet holds at least the amount.
+// The address and balance are used for the check and are not stored or shown.
 func (s *Server) CreateProof(w http.ResponseWriter, r *http.Request) {
+	u, _, ok := s.userFromRequest(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "not signed in")
+		return
+	}
 	var req proofRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Threshold <= 0 || req.Subject == "" {
+	if err := json.NewDecoder(io.LimitReader(r.Body, 16<<10)).Decode(&req); err != nil {
 		fail(w, http.StatusBadRequest, "invalid proof request")
 		return
 	}
-	if req.Days <= 0 {
-		req.Days = 30
+	if !core.ValidSubject(req.Subject) {
+		fail(w, http.StatusBadRequest, "Say who this proof is for, in one line.")
+		return
 	}
-	p, err := core.NewProof(s.Signer, req.Subject, req.Threshold, req.Days, req.Anchor)
+	if req.Threshold <= 0 {
+		fail(w, http.StatusBadRequest, "Enter an amount greater than zero.")
+		return
+	}
+	if req.Days < 1 || req.Days > 365 {
+		fail(w, http.StatusBadRequest, "A proof can last between 1 and 365 days.")
+		return
+	}
+	if req.Address == "" || req.Signature == "" || req.SignedAt == "" {
+		fail(w, http.StatusBadRequest, "Sign with your wallet to create a proof.")
+		return
+	}
+	signedAt, err := time.Parse(time.RFC3339, req.SignedAt)
+	if err != nil || time.Since(signedAt).Abs() > proofSignatureWindow {
+		fail(w, http.StatusBadRequest, "That signature has expired. Check your device's clock and try again.")
+		return
+	}
+	if err := chain.VerifyMessage(req.Address, proofMessage(u.Sub, req), req.Signature); err != nil {
+		fail(w, http.StatusForbidden, "The wallet signature does not match this request.")
+		return
+	}
+	if s.Electrum == nil {
+		fail(w, http.StatusServiceUnavailable, "Balance checks are not available right now.")
+		return
+	}
+	balance, err := s.Electrum.ConfirmedBalance(req.Address)
+	if err != nil {
+		fail(w, http.StatusBadGateway, "Could not read the balance from the network. Try again.")
+		return
+	}
+	if balance < req.Threshold {
+		fail(w, http.StatusUnprocessableEntity, "This wallet does not hold that much confirmed BCH.")
+		return
+	}
+	p, err := core.NewCheckedProof(s.Signer, req.Subject, req.Threshold, req.Days)
 	if err != nil {
 		fail(w, http.StatusServiceUnavailable, "proof signing failed")
 		return
 	}
-	if u, _, ok := s.userFromRequest(r); ok {
-		p.OwnerSub = u.Sub
-	}
+	p.OwnerSub = u.Sub
 	s.Store.PutProof(p)
-	writeJSON(w, http.StatusCreated, map[string]any{"id": p.ID, "proof": p.Signature, "verifyUrl": "/proof/" + p.ID})
+	writeJSON(w, http.StatusCreated, map[string]any{"id": p.ID, "proof": p.Signature, "claim": p.Claim, "verifyUrl": "/proof/" + p.ID})
 }
 
 func (s *Server) GetProof(w http.ResponseWriter, r *http.Request) {
@@ -349,6 +411,7 @@ func (s *Server) GetProof(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := *p
+	out.BalanceChecked = core.IsBalanceChecked(p.Claim)
 	if !p.Revealed {
 		// The raw txid stays private until the owner reveals it on dispute.
 		out.Anchor = nil
@@ -466,6 +529,32 @@ func (s *Server) WalletUtxos(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, utxos)
+}
+
+var txidPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// WalletTransaction returns a public transaction by id. A payslip is opened
+// from the whole transaction, so Pagor cannot tell which pieces someone owns.
+func (s *Server) WalletTransaction(w http.ResponseWriter, r *http.Request) {
+	if s.Electrum == nil {
+		fail(w, http.StatusServiceUnavailable, "electrum not configured")
+		return
+	}
+	txid := r.PathValue("txid")
+	if !txidPattern.MatchString(txid) {
+		fail(w, http.StatusBadRequest, "invalid transaction id")
+		return
+	}
+	rawTx, err := s.Electrum.GetTransaction(txid)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "no such") {
+			fail(w, http.StatusNotFound, "transaction not found")
+			return
+		}
+		fail(w, http.StatusBadGateway, "Could not reach the Bitcoin Cash network. Try again.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"rawTx": rawTx})
 }
 
 // LinkWallet registers the address a user's Links (and payroll, for EVM) pay

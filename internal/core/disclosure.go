@@ -8,7 +8,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // DisclosureProof is a signed statement, NOT a zero-knowledge proof.
@@ -30,6 +33,9 @@ type DisclosureProof struct {
 	Anchor            *ProofAnchor `json:"anchor,omitempty"`
 	Revealed          bool         `json:"revealed,omitempty"`
 	Claim             string       `json:"claim"`
+	// BalanceChecked is worked out from the signed claim, never stored or
+	// trusted on its own. Statements made before the check existed are false.
+	BalanceChecked bool `json:"balanceChecked"`
 }
 
 // ProofAnchor points to an on-chain output. The amount is in satoshis.
@@ -111,6 +117,44 @@ func buildClaim(subject string, threshold int64, exp time.Time, anchorCommitment
 	return "holds at least " + strconv.FormatInt(threshold, 10) + " for " + subject + " until " + exp.Format(time.RFC3339) + " " + anchorTextFromCommitment(anchorCommitment)
 }
 
+// checkedPrefix opens every claim that was made after a balance check. Older
+// claims open with "holds at least", so the two can never be confused.
+const checkedPrefix = "Pagor checked the Bitcoin Cash chain on "
+
+func rfc(t time.Time) string {
+	return t.UTC().Truncate(time.Second).Format(time.RFC3339)
+}
+
+// ValidSubject keeps the free-text part of a statement to one readable line.
+func ValidSubject(subject string) bool {
+	if strings.TrimSpace(subject) == "" || len(subject) > 200 || !utf8.ValidString(subject) {
+		return false
+	}
+	for _, r := range subject {
+		if !unicode.IsPrint(r) {
+			return false
+		}
+	}
+	return true
+}
+
+var subjectEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+
+func quoteSubject(subject string) string { return `"` + subjectEscaper.Replace(subject) + `"` }
+
+// buildCheckedClaim is the exact sentence signed for a checked statement. The
+// subject is free text from the user, so it is quoted: it cannot pretend to be
+// part of the sentence around it.
+func buildCheckedClaim(subject string, sats int64, checkedAt, exp time.Time) string {
+	return checkedPrefix + rfc(checkedAt) + ". The person making this statement signed with a wallet that held at least " +
+		strconv.FormatInt(sats, 10) + " sats, confirmed. Valid until " + rfc(exp) + ". Made for: " + quoteSubject(subject)
+}
+
+// IsBalanceChecked reports whether the signed claim says a balance was checked.
+func IsBalanceChecked(claim string) bool {
+	return strings.HasPrefix(claim, checkedPrefix)
+}
+
 // VerifyAnchor checks a revealed anchor against the commitment inside the
 // signed claim. It does not check that the output exists; the verifier does
 // that on a block explorer of their choice.
@@ -161,7 +205,11 @@ func VerifyProof(p *DisclosureProof) bool {
 	// subject, extend the expiry) while leaving Claim and Signature
 	// untouched: the signature would still verify, showing a cryptographically
 	// "valid" signature next to a false claim.
-	if p.Claim != buildClaim(p.Subject, p.Threshold, p.ExpiresAt, p.AnchorCommitment) {
+	want := buildClaim(p.Subject, p.Threshold, p.ExpiresAt, p.AnchorCommitment)
+	if IsBalanceChecked(p.Claim) {
+		want = buildCheckedClaim(p.Subject, p.Threshold, p.CreatedAt, p.ExpiresAt)
+	}
+	if p.Claim != want {
 		return false
 	}
 	pub, err := base64.RawURLEncoding.DecodeString(p.PublicKey)

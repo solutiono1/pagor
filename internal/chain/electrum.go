@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 )
@@ -46,6 +47,8 @@ type ElectrumUtxo struct {
 	TxPos  int    `json:"tx_pos"`
 	Height int    `json:"height"`
 	Value  int64  `json:"value"`
+
+	TokenData json.RawMessage `json:"token_data,omitempty"`
 }
 
 type electrumRequest struct {
@@ -83,7 +86,8 @@ func (e Electrum) call(method string, params []any) (json.RawMessage, error) {
 }
 
 func (e Electrum) callOne(host, method string, params []any) (json.RawMessage, bool, error) {
-	conn, err := tls.Dial("tcp", host, &tls.Config{MinVersion: tls.VersionTLS12})
+	dialer := &net.Dialer{Timeout: 8 * time.Second}
+	conn, err := tls.DialWithDialer(dialer, "tcp", host, &tls.Config{MinVersion: tls.VersionTLS12})
 	if err != nil {
 		return nil, true, fmt.Errorf("electrum dial %s: %w", host, err)
 	}
@@ -136,4 +140,35 @@ func (e Electrum) Broadcast(rawTx string) (string, error) {
 		return "", fmt.Errorf("electrum broadcast decode: %w", err)
 	}
 	return txid, nil
+}
+
+// GetTransaction returns the raw hex of a transaction. Callers that act on it
+// should hash it and compare the result with the id they asked for.
+func (e Electrum) GetTransaction(txid string) (string, error) {
+	raw, err := e.call("blockchain.transaction.get", []any{txid})
+	if err != nil {
+		return "", err
+	}
+	var rawTx string
+	if err := json.Unmarshal(raw, &rawTx); err != nil {
+		return "", fmt.Errorf("electrum transaction decode: %w", err)
+	}
+	return rawTx, nil
+}
+
+// ConfirmedBalance adds up the plain BCH outputs at an address that are
+// already in a block. Unconfirmed money can still be reversed, and CashToken
+// outputs are not BCH, so neither is counted.
+func (e Electrum) ConfirmedBalance(address string) (int64, error) {
+	utxos, err := e.GetUtxos(address)
+	if err != nil {
+		return 0, err
+	}
+	var total int64
+	for _, utxo := range utxos {
+		if utxo.Height > 0 && len(utxo.TokenData) == 0 {
+			total += utxo.Value
+		}
+	}
+	return total, nil
 }
